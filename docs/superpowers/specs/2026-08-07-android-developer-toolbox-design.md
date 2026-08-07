@@ -18,7 +18,7 @@
   - `core/di`, `core/ui`
   - 현재 규모에서 멀티모듈은 과설계(YAGNI)로 판단. 기능이 커지면 패키지를
     그대로 Gradle 모듈로 승격 가능하도록 경계를 유지한다.
-- **내비게이션**: Navigation-Compose. 홈 화면(툴 카드 그리드) → 각 툴 상세 화면
+- **내비게이션**: Navigation 3 (`androidx.navigation3`). 문자열 route 대신 타입-세이프 `NavKey` + 백스택 리스트 방식. 홈 화면(툴 카드 그리드) → 각 툴 상세 화면
 - **DI**: Koin
 - **상태 관리**: 시스템 API 접근이 필요한 화면(기기정보, 네트워크, USB 디버깅)만
   ViewModel + StateFlow 사용. 순수 변환 로직(인코딩 도구)은 ViewModel 없이
@@ -70,7 +70,7 @@
 |---|---|---|
 | `CAMERA` | QR 스캔 | 런타임 요청 |
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | 네트워크 상태 조회 | 설치 시 자동(normal) |
-| `<queries>` 매니페스트 | 설치 앱 목록 조회 (Android 11+) | 매니페스트 선언 |
+| `QUERY_ALL_PACKAGES` | 설치 앱 목록 조회, 시스템 앱 포함 (Android 11+ 패키지 가시성 제한 우회) | 매니페스트 선언. Play 스토어 배포가 아닌 개인용 사이드로드 앱이라 정책 제약 없음 |
 | `WRITE_SECURE_SETTINGS` | USB 디버깅 토글 | adb로 사용자가 직접 부여, 매니페스트 선언 불필요 |
 
 ## 에러 처리

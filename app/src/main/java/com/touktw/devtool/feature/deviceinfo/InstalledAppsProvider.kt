@@ -1,0 +1,62 @@
+package com.touktw.devtool.feature.deviceinfo
+
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import java.security.MessageDigest
+
+interface InstalledAppsProvider {
+    fun listInstalledApps(): List<InstalledAppSummary>
+    fun getAppDetail(packageName: String): AppDetail
+}
+
+class AndroidInstalledAppsProvider(private val packageManager: PackageManager) : InstalledAppsProvider {
+
+    @Suppress("DEPRECATION")
+    override fun listInstalledApps(): List<InstalledAppSummary> {
+        return packageManager.getInstalledApplications(0).map { appInfo ->
+            InstalledAppSummary(
+                packageName = appInfo.packageName,
+                appName = packageManager.getApplicationLabel(appInfo).toString(),
+                versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }.getOrNull(),
+                isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+            )
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun getAppDetail(packageName: String): AppDetail {
+        val permissionsFlags = PackageManager.GET_PERMISSIONS
+        val signatureFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val packageInfo = packageManager.getPackageInfo(packageName, permissionsFlags or signatureFlags)
+        val appInfo = packageInfo.applicationInfo!!
+
+        val signatureBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageInfo.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+        } else {
+            packageInfo.signatures?.firstOrNull()?.toByteArray()
+        }
+        val signatureSha256 = signatureBytes?.let {
+            MessageDigest.getInstance("SHA-256").digest(it).joinToString(":") { b -> "%02X".format(b) }
+        }
+
+        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageInfo.longVersionCode
+        } else {
+            packageInfo.versionCode.toLong()
+        }
+
+        return AppDetail(
+            packageName = packageName,
+            appName = packageManager.getApplicationLabel(appInfo).toString(),
+            versionName = packageInfo.versionName,
+            versionCode = versionCode,
+            permissions = packageInfo.requestedPermissions?.toList() ?: emptyList(),
+            signatureSha256 = signatureSha256,
+        )
+    }
+}
