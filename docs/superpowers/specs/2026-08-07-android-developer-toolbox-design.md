@@ -70,7 +70,7 @@
 |---|---|---|
 | `CAMERA` | QR 스캔 | 런타임 요청 |
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | 네트워크 상태 조회 | 설치 시 자동(normal) |
-| `<queries>` 매니페스트 | 설치 앱 목록 조회 (Android 11+) | 매니페스트 선언 |
+| `QUERY_ALL_PACKAGES` | 설치 앱 목록 조회, 시스템 앱 포함 (Android 11+ 패키지 가시성 제한 우회) | 매니페스트 선언. Play 스토어 배포가 아닌 개인용 사이드로드 앱이라 정책 제약 없음 |
 | `WRITE_SECURE_SETTINGS` | USB 디버깅 토글 | adb로 사용자가 직접 부여, 매니페스트 선언 불필요 |
 
 ## 에러 처리
