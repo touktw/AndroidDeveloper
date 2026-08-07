@@ -1,0 +1,84 @@
+# Android Developer — 온디바이스 개발자 툴박스 앱 설계
+
+- **앱 이름**: Android Developer
+- **패키지**: `com.touktw.devtool`
+- **날짜**: 2026-08-07
+
+## 개요
+
+안드로이드 개발자가 자신의 폰에 설치해서 쓰는 유틸리티 툴박스 앱. 기기/앱 정보 조회,
+네트워크 상태 확인, QR 생성/스캔, 각종 인코딩/변환 도구, 개발자 옵션 및 USB 디버깅
+토글을 하나의 앱에서 제공한다.
+
+## 아키텍처
+
+- **언어/UI**: Kotlin 2.0 (K2 컴파일러), Jetpack Compose, Material 3
+- **모듈 구조**: 단일 모듈(app), feature-package 구조로 경계만 명확히 유지
+  - `feature/deviceinfo`, `feature/network`, `feature/encoding`, `feature/devoptions`
+  - `core/di`, `core/ui`
+  - 현재 규모에서 멀티모듈은 과설계(YAGNI)로 판단. 기능이 커지면 패키지를
+    그대로 Gradle 모듈로 승격 가능하도록 경계를 유지한다.
+- **내비게이션**: Navigation-Compose. 홈 화면(툴 카드 그리드) → 각 툴 상세 화면
+- **DI**: Koin
+- **상태 관리**: 시스템 API 접근이 필요한 화면(기기정보, 네트워크, USB 디버깅)만
+  ViewModel + StateFlow 사용. 순수 변환 로직(인코딩 도구)은 ViewModel 없이
+  Composable 로컬 state로 처리
+- **minSdk 26 / target latest**
+
+## 기능 범위 (MVP)
+
+### 1. 기기/앱 정보 (`feature/deviceinfo`)
+- 기기 스펙: 모델명, OS 버전, API 레벨, CPU, RAM, 저장공간
+- 화면 정보: 해상도, 밀도(dp/px), refresh rate
+- 설치된 앱 목록 + 상세: 버전, 패키지명, 권한 목록, 서명(SHA-1/SHA-256)
+
+### 2. 네트워크 · QR (`feature/network`)
+- 네트워크 상태: Wi-Fi/모바일 여부, IP 주소 등 조회 가능한 범위
+- QR 코드 생성: 텍스트/URL 입력 → QR 이미지 생성
+- QR 코드 스캔: 카메라로 스캔 후 결과 표시
+- (HTTP 요청 테스터는 이번 MVP 범위 밖. 필요 시 다음 단계에서 별도 스펙으로 추가)
+
+### 3. 인코딩/변환 도구 (`feature/encoding`)
+- Base64 encode/decode
+- URL encode/decode
+- Hex ↔ String
+- JSON pretty-print / minify
+- Timestamp ↔ 날짜 변환
+- UUID 생성기
+
+### 4. 개발자 옵션 · USB 디버깅 (`feature/devoptions`)
+- "개발자 옵션" 설정 화면 바로가기 (`Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS` Intent)
+- "USB 디버깅" 설정 화면 바로가기
+- **USB 디버깅 실제 토글**:
+  - `WRITE_SECURE_SETTINGS` 권한 필요 (adb로만 부여 가능, 매니페스트 선언 불필요)
+  - 권한 미보유 시: 안내 화면에 `adb shell pm grant com.touktw.devtool android.permission.WRITE_SECURE_SETTINGS`
+    명령어 표시 + 클립보드 복사 버튼 제공
+  - 권한 보유 시: 스위치 UI로 `Settings.Global.putInt(ADB_ENABLED, 0/1)` 직접 토글
+  - 앱 시작 시마다 `checkSelfPermission`으로 권한 보유 여부 재확인 (adb로 권한을 취소할 수도 있으므로)
+
+## 권한
+
+| 권한 | 용도 | 부여 방식 |
+|---|---|---|
+| `CAMERA` | QR 스캔 | 런타임 요청 |
+| `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | 네트워크 상태 조회 | 설치 시 자동(normal) |
+| `<queries>` 매니페스트 | 설치 앱 목록 조회 (Android 11+) | 매니페스트 선언 |
+| `WRITE_SECURE_SETTINGS` | USB 디버깅 토글 | adb로 사용자가 직접 부여, 매니페스트 선언 불필요 |
+
+## 에러 처리
+
+- 권한이 없는 기능은 크래시 대신 비활성화 상태 + 안내 문구로 우아하게 저하
+- 시스템 API 호출 실패는 `Result` 래핑 후 화면에 에러 상태로 노출
+
+## 테스트
+
+- 순수 로직(인코딩/변환, UUID, timestamp 변환)은 JUnit5 유닛 테스트
+- ViewModel/Repository는 MockK로 Android 시스템 API 목킹
+- Compose UI 테스트는 이번 MVP 범위 밖
+
+## 스코프 밖 (다음 단계 후보)
+
+- 간단 HTTP 요청 테스터
+- SharedPreferences 뷰어/에디터
+- Gradle 의존성 검색 도구
+- 다크모드/테마 커스터마이징
