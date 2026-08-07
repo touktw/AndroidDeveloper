@@ -1,0 +1,43 @@
+package com.touktw.devtool.feature.network
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.dp
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun QrGenerateScreen() {
+    var text by remember { mutableStateOf("") }
+    val bitmap by remember { derivedStateOf { QrCodeGenerator.generate(text) } }
+
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("QR 생성") }) }
+    ) { padding ->
+        Column(modifier = Modifier.padding(padding).padding(16.dp)) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = { Text("텍스트 또는 URL") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            bitmap?.let { bmp ->
+                Image(bitmap = bmp.asImageBitmap(), contentDescription = "생성된 QR 코드", modifier = Modifier.padding(top = 16.dp))
+            }
+        }
+    }
+}
