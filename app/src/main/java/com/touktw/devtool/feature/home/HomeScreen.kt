@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.DevOptionsKey
-import com.touktw.devtool.core.ui.EncodingListKey
 import com.touktw.devtool.core.ui.InstalledAppsKey
 import com.touktw.devtool.core.ui.NetworkStatusKey
 import com.touktw.devtool.core.ui.QrGenerateKey
@@ -24,8 +23,8 @@ import com.touktw.devtool.core.ui.QrScanKey
 
 data class HomeTool(val title: String, val key: NavKey)
 
+// 인코딩/변환 도구(EncodingListKey)는 홈 화면에서 제외 — 코드와 Navigation entry는 보존됨
 private val homeTools = listOf(
-    HomeTool("인코딩/변환 도구", EncodingListKey),
     HomeTool("기기 정보", DeviceSpecKey),
     HomeTool("설치된 앱", InstalledAppsKey),
     HomeTool("네트워크 상태", NetworkStatusKey),
