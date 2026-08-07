@@ -506,6 +506,9 @@ data class HomeTool(val title: String, val key: NavKey)
 private val homeTools = listOf(
     HomeTool("인코딩/변환 도구", EncodingListKey),
     HomeTool("기기 정보", DeviceSpecKey),
+    // NOTE: after Task 4 shipped this feature, the "인코딩/변환 도구" entry was
+    // removed from the home grid by product decision (feature code kept, just
+    // not surfaced). See Task 12's Step 3 checklist for the updated card count.
     HomeTool("설치된 앱", InstalledAppsKey),
     HomeTool("네트워크 상태", NetworkStatusKey),
     HomeTool("QR 생성", QrGenerateKey),
@@ -2686,8 +2689,7 @@ In `Navigation.kt`, add import `com.touktw.devtool.feature.devoptions.DevOptions
 ./gradlew assembleDebug installDebug
 ```
 
-On device: from the home grid, open every one of the 7 cards in turn. Confirm:
-- 인코딩/변환 도구 → all 6 sub-tools work
+On device: from the home grid, open every one of the 6 cards in turn (인코딩/변환 도구 was removed from the home grid after Task 4 by product decision — its code/NavKey/entry are still present and reachable if re-added later, just not on the grid). Confirm:
 - 기기 정보 → real values
 - 설치된 앱 → list + detail work
 - 네트워크 상태 → real values, refresh works
