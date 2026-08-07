@@ -44,11 +44,17 @@ class AndroidInstalledAppsProvider(private val packageManager: PackageManager) :
             MessageDigest.getInstance("SHA-256").digest(it).joinToString(":") { b -> "%02X".format(b) }
         }
 
+        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageInfo.longVersionCode
+        } else {
+            packageInfo.versionCode.toLong()
+        }
+
         return AppDetail(
             packageName = packageName,
             appName = packageManager.getApplicationLabel(appInfo).toString(),
             versionName = packageInfo.versionName,
-            versionCode = packageInfo.longVersionCode,
+            versionCode = versionCode,
             permissions = packageInfo.requestedPermissions?.toList() ?: emptyList(),
             signatureSha256 = signatureSha256,
         )
