@@ -1073,10 +1073,12 @@ package com.touktw.devtool.feature.deviceinfo
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class DeviceInfoUiState(
     val isLoading: Boolean = true,
@@ -1095,15 +1097,16 @@ class DeviceInfoViewModel(private val provider: DeviceInfoProvider) : ViewModel(
 
     fun load() {
         viewModelScope.launch {
-            _state.value = DeviceInfoUiState(
-                isLoading = false,
-                deviceSpec = provider.getDeviceSpec(),
-                screenInfo = provider.getScreenInfo(),
-            )
+            val (spec, screen) = withContext(Dispatchers.IO) {
+                provider.getDeviceSpec() to provider.getScreenInfo()
+            }
+            _state.value = DeviceInfoUiState(isLoading = false, deviceSpec = spec, screenInfo = screen)
         }
     }
 }
 ```
+
+`getDeviceSpec()`/`getScreenInfo()` call into `ActivityManager.getMemoryInfo()` (binder IPC) and `StatFs` (blocking `statvfs()` syscalls) — both must run off the main thread, hence `withContext(Dispatchers.IO)`.
 
 - [ ] **Step 6: Run tests to verify they pass**
 
@@ -1378,10 +1381,12 @@ package com.touktw.devtool.feature.deviceinfo
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class InstalledAppsUiState(
     val isLoading: Boolean = true,
@@ -1395,7 +1400,9 @@ class InstalledAppsViewModel(private val provider: InstalledAppsProvider) : View
 
     init {
         viewModelScope.launch {
-            val apps = provider.listInstalledApps().sortedBy { it.appName.lowercase() }
+            val apps = withContext(Dispatchers.IO) {
+                provider.listInstalledApps().sortedBy { it.appName.lowercase() }
+            }
             _state.value = InstalledAppsUiState(isLoading = false, apps = apps)
         }
     }
@@ -1451,7 +1458,7 @@ fun InstalledAppsScreen(
 
 - [ ] **Step 8: Write `AppDetailScreen.kt`**
 
-Fetches detail directly from the injected `InstalledAppsProvider` (no dedicated ViewModel needed — a single synchronous lookup keyed by a nav argument):
+Fetches detail directly from the injected `InstalledAppsProvider` (no dedicated ViewModel needed — a single lookup keyed by a nav argument). `getAppDetail` calls `PackageManager.getPackageInfo` (binder IPC) and hashes the signature with `MessageDigest` — both off-main work — so the fetch runs inside `produceState` on `Dispatchers.IO`, not synchronously during composition:
 
 ```kotlin
 package com.touktw.devtool.feature.deviceinfo
@@ -1460,33 +1467,43 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 @Composable
 fun AppDetailScreen(packageName: String, provider: InstalledAppsProvider = koinInject()) {
-    val detail = remember(packageName) { provider.getAppDetail(packageName) }
+    val detail by produceState<AppDetail?>(initialValue = null, packageName) {
+        value = withContext(Dispatchers.IO) { provider.getAppDetail(packageName) }
+    }
+    val current = detail
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(detail.appName) }) }
+        topBar = { TopAppBar(title = { Text(current?.appName ?: "") }) }
     ) { padding ->
+        if (current == null) {
+            CircularProgressIndicator(modifier = Modifier.padding(padding))
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("패키지: ${detail.packageName}")
-            Text("버전: ${detail.versionName ?: "unknown"} (${detail.versionCode})")
-            Text("서명 SHA-256: ${detail.signatureSha256 ?: "unknown"}")
-            Text("권한 (${detail.permissions.size}):")
-            detail.permissions.forEach { Text("- $it") }
+            Text("패키지: ${current.packageName}")
+            Text("버전: ${current.versionName ?: "unknown"} (${current.versionCode})")
+            Text("서명 SHA-256: ${current.signatureSha256 ?: "unknown"}")
+            Text("권한 (${current.permissions.size}):")
+            current.permissions.forEach { Text("- $it") }
         }
     }
 }
@@ -1688,10 +1705,12 @@ package com.touktw.devtool.feature.network
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class NetworkStatusUiState(
     val isLoading: Boolean = true,
@@ -1709,7 +1728,8 @@ class NetworkStatusViewModel(private val provider: NetworkStatusProvider) : View
 
     fun refresh() {
         viewModelScope.launch {
-            _state.value = NetworkStatusUiState(isLoading = false, status = provider.getStatus())
+            val status = withContext(Dispatchers.IO) { provider.getStatus() }
+            _state.value = NetworkStatusUiState(isLoading = false, status = status)
         }
     }
 }
