@@ -14,12 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.touktw.devtool.ui.components.CommonButton
+import kotlinx.coroutines.launch
 
 @Preview
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,12 +29,14 @@ import com.touktw.devtool.ui.components.CommonButton
 fun QrGenerateScreen() {
     var text by remember { mutableStateOf("") }
     var bitmap: Bitmap? by remember { mutableStateOf(null) }
+    val scope = rememberCoroutineScope()
+    var enabled by remember { mutableStateOf(true) }
 
     fun createQr() {
-        bitmap = try {
-            QrCodeGenerator.generate(text)
-        } catch (e: Exception) {
-            null
+        scope.launch {
+            enabled = false
+            bitmap = runCatching { QrCodeGenerator.generate(text) }.getOrNull()
+            enabled = true
         }
     }
 
@@ -50,7 +54,12 @@ fun QrGenerateScreen() {
                 label = { Text("텍스트 또는 URL") },
                 modifier = Modifier.fillMaxWidth()
             )
-            CommonButton(modifier = Modifier.fillMaxWidth(), text = "생성", onClick = ::createQr)
+            CommonButton(
+                modifier = Modifier.fillMaxWidth(),
+                text = "생성",
+                onClick = ::createQr,
+                enabled = enabled
+            )
             bitmap?.let { bmp ->
                 Image(
                     bitmap = bmp.asImageBitmap(),
