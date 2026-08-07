@@ -13,7 +13,9 @@ import com.touktw.devtool.feature.home.HomeScreen
 import com.touktw.devtool.feature.encoding.EncodingDetailScreen
 import com.touktw.devtool.feature.encoding.EncodingListScreen
 import com.touktw.devtool.feature.encoding.EncodingToolId
+import com.touktw.devtool.feature.deviceinfo.AppDetailScreen
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoScreen
+import com.touktw.devtool.feature.deviceinfo.InstalledAppsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -30,6 +32,9 @@ data object DeviceSpecKey : NavKey
 
 @Serializable
 data object InstalledAppsKey : NavKey
+
+@Serializable
+data class AppDetailKey(val packageName: String) : NavKey
 
 @Serializable
 data object NetworkStatusKey : NavKey
@@ -66,6 +71,12 @@ fun DevToolNavDisplay() {
                 EncodingDetailScreen(key.toolId)
             }
             entry<DeviceSpecKey> { DeviceInfoScreen() }
+            entry<InstalledAppsKey> {
+                InstalledAppsScreen(onAppClick = { pkg -> backStack.add(AppDetailKey(pkg)) })
+            }
+            entry<AppDetailKey> { key ->
+                AppDetailScreen(key.packageName)
+            }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
         }
