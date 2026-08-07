@@ -3,23 +3,21 @@ package com.touktw.devtool.core.ui
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entry
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSavedStateNavEntryDecorator
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigation3.ui.rememberSceneSetupNavEntryDecorator
-import com.touktw.devtool.feature.home.HomeScreen
-import com.touktw.devtool.feature.encoding.EncodingDetailScreen
-import com.touktw.devtool.feature.encoding.EncodingListScreen
-import com.touktw.devtool.feature.encoding.EncodingToolId
 import com.touktw.devtool.feature.deviceinfo.AppDetailScreen
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoScreen
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsScreen
+import com.touktw.devtool.feature.devoptions.DevOptionsScreen
+import com.touktw.devtool.feature.encoding.EncodingDetailScreen
+import com.touktw.devtool.feature.encoding.EncodingListScreen
+import com.touktw.devtool.feature.encoding.EncodingToolId
+import com.touktw.devtool.feature.home.HomeScreen
 import com.touktw.devtool.feature.network.NetworkStatusScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
-import com.touktw.devtool.feature.devoptions.DevOptionsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -60,8 +58,7 @@ fun DevToolNavDisplay() {
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
         entryDecorators = listOf(
-            rememberSceneSetupNavEntryDecorator(),
-            rememberSavedStateNavEntryDecorator(),
+            rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
