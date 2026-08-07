@@ -6,8 +6,11 @@ import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.SecureSettingsPermission
 import com.touktw.devtool.feature.devoptions.UsbDebuggingViewModel
 import com.touktw.devtool.feature.deviceinfo.AndroidDeviceInfoProvider
+import com.touktw.devtool.feature.deviceinfo.AndroidInstalledAppsProvider
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoProvider
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoViewModel
+import com.touktw.devtool.feature.deviceinfo.InstalledAppsProvider
+import com.touktw.devtool.feature.deviceinfo.InstalledAppsViewModel
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
@@ -19,4 +22,6 @@ val appModule = module {
     viewModel { UsbDebuggingViewModel(get(), hasPermission = { SecureSettingsPermission.isGranted(androidApplication()) }) }
     single<DeviceInfoProvider> { AndroidDeviceInfoProvider(androidContext()) }
     viewModel { DeviceInfoViewModel(get()) }
+    single<InstalledAppsProvider> { AndroidInstalledAppsProvider(androidContext().packageManager) }
+    viewModel { InstalledAppsViewModel(get()) }
 }
