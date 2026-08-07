@@ -17,18 +17,23 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.touktw.devtool.ui.components.CommonButton
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun DevOptionsScreen(viewModel: DevOptionsViewModel = koinViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    // collectAsStateWithLifecycle() only kept delivering the first emission in this
+    // Navigation 3 (alpha) nav entry — later _state updates never triggered
+    // recomposition, so the switch appeared stuck until the whole screen was
+    // re-entered. Every other screen in this app uses plain collectAsState() and
+    // works correctly; matching that pattern here fixes it.
+    val state by viewModel.state.collectAsState()
     Log.d("DevOptionsDebug", "DevOptionsScreen recomposed, viewModel=$viewModel, state=$state")
     DevOptionsLayout(
         hasPermission = state.hasPermission,
