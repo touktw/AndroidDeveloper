@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +29,7 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun DevOptionsScreen(viewModel: DevOptionsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    Log.d("DevOptionsDebug", "DevOptionsScreen recomposed, viewModel=$viewModel, state=$state")
     DevOptionsLayout(
         hasPermission = state.hasPermission,
         usbDebuggingEnabled = state.usbDebuggingEnabled,
