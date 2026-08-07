@@ -97,10 +97,10 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize().padding(padding)
         ) {
             itemsIndexed(tools, key = { _, tool -> tool.id }) { index, tool ->
+                val s = CardDefaults.shape
                 val isDragged = index == draggedIndex
                 Card(
                     modifier = Modifier
-                        .clip(CardDefaults.shape)
                         .then(if (isDragged) Modifier else Modifier.animateItem())
                         .padding(8.dp)
                         .zIndex(if (isDragged) 1f else 0f)
@@ -111,6 +111,7 @@ fun HomeScreen(
                                 scaleX = 1.05f
                                 scaleY = 1.05f
                                 shadowElevation = 12f
+                                shape = s
                             }
                         }
                         .pointerInput(tool.id) {
