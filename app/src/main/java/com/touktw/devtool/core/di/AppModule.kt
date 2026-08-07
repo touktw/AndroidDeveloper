@@ -5,7 +5,11 @@ import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.SecureSettingsPermission
 import com.touktw.devtool.feature.devoptions.UsbDebuggingViewModel
+import com.touktw.devtool.feature.deviceinfo.AndroidDeviceInfoProvider
+import com.touktw.devtool.feature.deviceinfo.DeviceInfoProvider
+import com.touktw.devtool.feature.deviceinfo.DeviceInfoViewModel
 import org.koin.android.ext.koin.androidApplication
+import org.koin.android.ext.koin.androidContext
 import org.koin.androidx.viewmodel.dsl.viewModel
 import org.koin.dsl.module
 
@@ -13,4 +17,6 @@ val appModule = module {
     // Each feature task appends its own bindings here.
     single<AdbSettingsRepository> { AndroidAdbSettingsRepository(androidApplication().contentResolver) }
     viewModel { UsbDebuggingViewModel(get(), hasPermission = { SecureSettingsPermission.isGranted(androidApplication()) }) }
+    single<DeviceInfoProvider> { AndroidDeviceInfoProvider(androidContext()) }
+    viewModel { DeviceInfoViewModel(get()) }
 }

@@ -13,6 +13,7 @@ import com.touktw.devtool.feature.home.HomeScreen
 import com.touktw.devtool.feature.encoding.EncodingDetailScreen
 import com.touktw.devtool.feature.encoding.EncodingListScreen
 import com.touktw.devtool.feature.encoding.EncodingToolId
+import com.touktw.devtool.feature.deviceinfo.DeviceInfoScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -64,6 +65,7 @@ fun DevToolNavDisplay() {
             entry<EncodingDetailKey> { key ->
                 EncodingDetailScreen(key.toolId)
             }
+            entry<DeviceSpecKey> { DeviceInfoScreen() }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
         }
