@@ -1,15 +1,30 @@
 *.iml
 .gradle
 /local.properties
+local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetDropDown.xml
+/.idea/deploymentTargetSelector.xml
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+.kotlin
+
+# Build outputs
+*.apk
+*.aab
+*.ap_
+*.class
+*.hprof
+
+# Signing keys — never commit keystores or credentials
+*.jks
+*.keystore
+key.properties
