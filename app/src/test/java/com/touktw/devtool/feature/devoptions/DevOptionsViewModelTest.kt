@@ -90,10 +90,31 @@ class DevOptionsViewModelTest {
         }
         val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
 
+        every { repository.isUsbDebuggingEnabled() } returns true
         viewModel.toggleUsbDebugging(true)
 
         assertTrue(viewModel.state.value.usbDebuggingEnabled)
         verify { repository.setUsbDebuggingEnabled(true) }
+    }
+
+    @Test
+    fun `toggleUsbDebugging still reflects the real system state when the write reports failure`() {
+        // Settings.Global.putInt can return false on some devices even when the
+        // write actually succeeded — the switch must not trust that return value,
+        // it must re-read the real state. Regression test for the bug where the
+        // switch appeared stuck until the screen was re-entered.
+        val repository = mockk<AdbSettingsRepository> {
+            every { isUsbDebuggingEnabled() } returns false
+            every { isWirelessDebuggingEnabled() } returns false
+            every { isWirelessDebuggingSupported() } returns true
+            every { setUsbDebuggingEnabled(true) } returns false
+        }
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
+
+        every { repository.isUsbDebuggingEnabled() } returns true
+        viewModel.toggleUsbDebugging(true)
+
+        assertTrue(viewModel.state.value.usbDebuggingEnabled)
     }
 
     @Test
@@ -116,6 +137,7 @@ class DevOptionsViewModelTest {
         }
         val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
 
+        every { repository.isWirelessDebuggingEnabled() } returns true
         viewModel.toggleWirelessDebugging(true)
 
         assertTrue(viewModel.state.value.wirelessDebuggingEnabled)

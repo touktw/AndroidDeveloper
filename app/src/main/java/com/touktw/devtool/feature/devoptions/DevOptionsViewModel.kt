@@ -38,16 +38,18 @@ class DevOptionsViewModel(
 
     fun toggleUsbDebugging(enable: Boolean) {
         if (!_state.value.hasPermission) return
-        if (repository.setUsbDebuggingEnabled(enable)) {
-            _state.update { it.copy(usbDebuggingEnabled = enable) }
-        }
+        repository.setUsbDebuggingEnabled(enable)
+        // Re-read the actual system value instead of trusting setUsbDebuggingEnabled's
+        // return value — Settings.Global.putInt can return false on some devices even
+        // when the write actually succeeded, which left the switch stuck at the old
+        // position until the screen was re-entered (and refresh() re-read ground truth).
+        _state.update { it.copy(usbDebuggingEnabled = repository.isUsbDebuggingEnabled()) }
     }
 
     fun toggleWirelessDebugging(enable: Boolean) {
         if (!_state.value.hasPermission) return
-        if (repository.setWirelessDebuggingEnabled(enable)) {
-            _state.update { it.copy(wirelessDebuggingEnabled = enable) }
-        }
+        repository.setWirelessDebuggingEnabled(enable)
+        _state.update { it.copy(wirelessDebuggingEnabled = repository.isWirelessDebuggingEnabled()) }
     }
 
 }
