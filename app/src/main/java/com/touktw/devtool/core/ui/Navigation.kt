@@ -19,6 +19,7 @@ import com.touktw.devtool.feature.deviceinfo.InstalledAppsScreen
 import com.touktw.devtool.feature.network.NetworkStatusScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
+import com.touktw.devtool.feature.devoptions.DevOptionsScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -83,6 +84,7 @@ fun DevToolNavDisplay() {
             entry<NetworkStatusKey> { NetworkStatusScreen() }
             entry<QrGenerateKey> { QrGenerateScreen() }
             entry<QrScanKey> { QrScanScreen() }
+            entry<DevOptionsKey> { DevOptionsScreen() }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
         }
