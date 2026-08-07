@@ -46,7 +46,7 @@
 - Timestamp ↔ 날짜 변환
 - UUID 생성기
 
-### 4. 개발자 옵션 · USB 디버깅 (`feature/devoptions`)
+### 4. 개발자 옵션 · USB/무선 디버깅 (`feature/devoptions`)
 - "개발자 옵션" 설정 화면 바로가기 (`Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS` Intent)
 - "USB 디버깅" 설정 화면 바로가기
 - **USB 디버깅 실제 토글**:
@@ -55,6 +55,14 @@
     명령어 표시 + 클립보드 복사 버튼 제공
   - 권한 보유 시: 스위치 UI로 `Settings.Global.putInt(ADB_ENABLED, 0/1)` 직접 토글
   - 앱 시작 시마다 `checkSelfPermission`으로 권한 보유 여부 재확인 (adb로 권한을 취소할 수도 있으므로)
+- **무선 디버깅(Wireless debugging) 실제 토글** (Android 11 / API 30 이상에서만 노출):
+  - 동일한 `WRITE_SECURE_SETTINGS` 권한 재사용 (추가 권한 불필요)
+  - 스위치 UI로 hidden 전역 설정 키 `adb_wifi_enabled`를
+    `Settings.Global.putInt(resolver, "adb_wifi_enabled", 0/1)` 리플렉션/문자열 키로 직접 토글
+    - 공개 상수가 아니므로 문자열 키 사용, 기기 제조사별로 동작하지 않을 가능성을 안내 문구로 명시
+  - API 30 미만 기기에서는 해당 스위치를 숨김 처리 (기능 자체가 OS에 없음)
+  - 전용 설정 화면으로 바로가기 Intent는 공개 API가 없어 제공하지 않고, 대신
+    "개발자 옵션" 화면 바로가기로 대체 안내
 
 ## 권한
 
