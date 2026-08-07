@@ -15,6 +15,27 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object HomeKey : NavKey
 
+@Serializable
+data object EncodingListKey : NavKey
+
+@Serializable
+data object DeviceSpecKey : NavKey
+
+@Serializable
+data object InstalledAppsKey : NavKey
+
+@Serializable
+data object NetworkStatusKey : NavKey
+
+@Serializable
+data object QrGenerateKey : NavKey
+
+@Serializable
+data object QrScanKey : NavKey
+
+@Serializable
+data object DevOptionsKey : NavKey
+
 @Composable
 fun DevToolNavDisplay() {
     val backStack = rememberNavBackStack(HomeKey)
@@ -28,7 +49,9 @@ fun DevToolNavDisplay() {
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider {
-            entry<HomeKey> { HomeScreen() }
+            entry<HomeKey> {
+                HomeScreen(onToolClick = { key -> backStack.add(key) })
+            }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
         }
