@@ -1,18 +1,33 @@
 package com.touktw.devtool.feature.home
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
 import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.DevOptionsKey
@@ -20,34 +35,123 @@ import com.touktw.devtool.core.ui.InstalledAppsKey
 import com.touktw.devtool.core.ui.NetworkStatusKey
 import com.touktw.devtool.core.ui.QrGenerateKey
 import com.touktw.devtool.core.ui.QrScanKey
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
-data class HomeTool(val title: String, val key: NavKey)
+data class HomeTool(val id: String, val title: String, val key: NavKey)
 
 // 인코딩/변환 도구(EncodingListKey)는 홈 화면에서 제외 — 코드와 Navigation entry는 보존됨
-private val homeTools = listOf(
-    HomeTool("기기 정보", DeviceSpecKey),
-    HomeTool("설치된 앱", InstalledAppsKey),
-    HomeTool("네트워크 상태", NetworkStatusKey),
-    HomeTool("QR 생성", QrGenerateKey),
-    HomeTool("QR 스캔", QrScanKey),
-    HomeTool("개발자 옵션", DevOptionsKey),
+private val defaultHomeTools = listOf(
+    HomeTool("device_info", "기기 정보", DeviceSpecKey),
+    HomeTool("installed_apps", "설치된 앱", InstalledAppsKey),
+    HomeTool("network_status", "네트워크 상태", NetworkStatusKey),
+    HomeTool("qr_generate", "QR 생성", QrGenerateKey),
+    HomeTool("qr_scan", "QR 스캔", QrScanKey),
+    HomeTool("dev_options", "개발자 옵션", DevOptionsKey),
 )
+
+private fun orderedTools(savedIds: List<String>?): List<HomeTool> {
+    if (savedIds.isNullOrEmpty()) return defaultHomeTools
+    val byId = defaultHomeTools.associateBy { it.id }
+    val saved = savedIds.mapNotNull { byId[it] }
+    val missing = defaultHomeTools.filter { it.id !in savedIds }
+    return saved + missing
+}
+
+private fun LazyGridState.itemCenterOrNull(index: Int): Offset? {
+    val item = layoutInfo.visibleItemsInfo.find { it.index == index } ?: return null
+    return Offset(
+        item.offset.x + item.size.width / 2f,
+        item.offset.y + item.size.height / 2f,
+    )
+}
+
+private fun LazyGridState.indexAtPosition(position: Offset): Int? =
+    layoutInfo.visibleItemsInfo.find { item ->
+        Rect(
+            item.offset.x.toFloat(),
+            item.offset.y.toFloat(),
+            (item.offset.x + item.size.width).toFloat(),
+            (item.offset.y + item.size.height).toFloat(),
+        ).contains(position)
+    }?.index
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onToolClick: (NavKey) -> Unit) {
+fun HomeScreen(
+    onToolClick: (NavKey) -> Unit,
+    orderStore: HomeToolOrderStore = koinInject(),
+) {
+    var tools by remember { mutableStateOf(orderedTools(orderStore.loadOrder())) }
+    val gridState = rememberLazyGridState()
+    var draggedIndex by remember { mutableStateOf<Int?>(null) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text("Android Developer") }) }
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            modifier = Modifier.padding(padding)
+            state = gridState,
+            modifier = Modifier.fillMaxSize().padding(padding)
         ) {
-            items(homeTools) { tool ->
+            itemsIndexed(tools, key = { _, tool -> tool.id }) { index, tool ->
+                val isDragged = index == draggedIndex
                 Card(
                     modifier = Modifier
+                        .clip(CardDefaults.shape)
+                        .then(if (isDragged) Modifier else Modifier.animateItem())
                         .padding(8.dp)
-                        .clickable { onToolClick(tool.key) }
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .graphicsLayer {
+                            if (isDragged) {
+                                translationX = dragOffset.x
+                                translationY = dragOffset.y
+                                scaleX = 1.05f
+                                scaleY = 1.05f
+                                shadowElevation = 12f
+                            }
+                        }
+                        .pointerInput(tool.id) {
+                            coroutineScope {
+                                launch {
+                                    detectTapGestures(onTap = { onToolClick(tool.key) })
+                                }
+                                launch {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = {
+                                            draggedIndex = tools.indexOfFirst { it.id == tool.id }
+                                            dragOffset = Offset.Zero
+                                        },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            dragOffset += amount
+                                            val currentIndex = draggedIndex ?: return@detectDragGesturesAfterLongPress
+                                            val originCenter = gridState.itemCenterOrNull(currentIndex)
+                                                ?: return@detectDragGesturesAfterLongPress
+                                            val targetIndex = gridState.indexAtPosition(originCenter + dragOffset)
+                                            if (targetIndex != null && targetIndex != currentIndex) {
+                                                tools = tools.toMutableList().apply {
+                                                    add(targetIndex, removeAt(currentIndex))
+                                                }
+                                                draggedIndex = targetIndex
+                                                dragOffset = Offset.Zero
+                                            }
+                                        },
+                                        onDragEnd = {
+                                            draggedIndex = null
+                                            dragOffset = Offset.Zero
+                                            orderStore.saveOrder(tools.map { it.id })
+                                        },
+                                        onDragCancel = {
+                                            draggedIndex = null
+                                            dragOffset = Offset.Zero
+                                        },
+                                    )
+                                }
+                            }
+                        }
                 ) {
                     Text(text = tool.title, modifier = Modifier.padding(16.dp))
                 }

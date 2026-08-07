@@ -11,6 +11,7 @@ import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.DevOptionsViewModel
 import com.touktw.devtool.feature.devoptions.SecureSettingsPermission
+import com.touktw.devtool.feature.home.HomeToolOrderStore
 import com.touktw.devtool.feature.network.AndroidNetworkStatusProvider
 import com.touktw.devtool.feature.network.NetworkStatusProvider
 import com.touktw.devtool.feature.network.NetworkStatusViewModel
@@ -38,4 +39,5 @@ val appModule = module {
         AndroidNetworkStatusProvider(androidContext().getSystemService(ConnectivityManager::class.java))
     }
     viewModel { NetworkStatusViewModel(get()) }
+    single { HomeToolOrderStore(androidContext()) }
 }
