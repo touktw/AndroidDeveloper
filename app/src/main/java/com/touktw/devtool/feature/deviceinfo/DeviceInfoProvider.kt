@@ -33,8 +33,12 @@ class AndroidDeviceInfoProvider(private val context: Context) : DeviceInfoProvid
 
     override fun getScreenInfo(): ScreenInfo {
         val metrics = context.resources.displayMetrics
-        val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val refreshRate = windowManager.defaultDisplay.refreshRate
+        val refreshRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            context.display.refreshRate
+        } else {
+            val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            windowManager.defaultDisplay.refreshRate
+        }
 
         return ScreenInfo(
             widthPx = metrics.widthPixels,
