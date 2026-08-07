@@ -19,7 +19,7 @@
 - UI: Jetpack Compose, Material 3 only (per user's global Android standard)
 - DI: Koin (per user's global Android standard)
 - Testing: JUnit 5 + MockK for all unit-testable logic (per user's global Android standard)
-- `WRITE_SECURE_SETTINGS` is never declared in the manifest — it can only be granted via `adb shell pm grant`, and the app must degrade gracefully (not crash) when it's absent
+- `WRITE_SECURE_SETTINGS` **must be declared in the manifest** (`<uses-permission>`) — this does not grant it automatically (it's a signature-level permission, no install-time or runtime dialog), but `adb shell pm grant` fails with "package has not requested permission" if the app hasn't requested it. It can only actually be *granted* via `adb shell pm grant`, and the app must degrade gracefully (not crash) when it's absent. (Corrected after real-device testing — the original version of this constraint said the opposite, "never declared in the manifest," which was wrong and caused the USB/wireless debugging toggles to not work at all until fixed.)
 - HTTP request tester, SharedPreferences editor, Gradle dependency search, and theming are explicitly out of scope for this plan (see spec's "스코프 밖" section)
 
 ---

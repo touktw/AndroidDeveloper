@@ -50,7 +50,12 @@
 - "개발자 옵션" 설정 화면 바로가기 (`Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS` Intent)
 - "USB 디버깅" 설정 화면 바로가기
 - **USB 디버깅 실제 토글**:
-  - `WRITE_SECURE_SETTINGS` 권한 필요 (adb로만 부여 가능, 매니페스트 선언 불필요)
+  - `WRITE_SECURE_SETTINGS` 권한 필요. **매니페스트에 `<uses-permission>`으로 선언 필요** —
+    signature 레벨 권한이라 선언해도 자동으로 부여되진 않지만(설치 시 아무 다이얼로그도
+    뜨지 않음), `adb shell pm grant`가 성공하려면 대상 앱이 해당 권한을 요청 목록에
+    올려둔 상태여야 함. 선언하지 않으면 `pm grant`가 "package has not requested
+    permission" 오류로 실패해서 토글 기능 자체가 동작하지 않음 (실기기 테스트로 발견된
+    최초 설계 오류 — 원래는 "매니페스트 선언 불필요"라고 잘못 기술되어 있었음)
   - 권한 미보유 시: 안내 화면에 `adb shell pm grant com.touktw.devtool android.permission.WRITE_SECURE_SETTINGS`
     명령어 표시 + 클립보드 복사 버튼 제공
   - 권한 보유 시: 스위치 UI로 `Settings.Global.putInt(ADB_ENABLED, 0/1)` 직접 토글
@@ -71,7 +76,7 @@
 | `CAMERA` | QR 스캔 | 런타임 요청 |
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | 네트워크 상태 조회 | 설치 시 자동(normal) |
 | `QUERY_ALL_PACKAGES` | 설치 앱 목록 조회, 시스템 앱 포함 (Android 11+ 패키지 가시성 제한 우회) | 매니페스트 선언. Play 스토어 배포가 아닌 개인용 사이드로드 앱이라 정책 제약 없음 |
-| `WRITE_SECURE_SETTINGS` | USB 디버깅 토글 | adb로 사용자가 직접 부여, 매니페스트 선언 불필요 |
+| `WRITE_SECURE_SETTINGS` | USB/무선 디버깅 토글 | 매니페스트에 `<uses-permission>` 선언 필요(자동 부여는 안 됨) + adb로 사용자가 직접 `pm grant` |
 
 ## 에러 처리
 
