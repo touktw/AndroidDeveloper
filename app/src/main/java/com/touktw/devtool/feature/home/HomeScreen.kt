@@ -131,8 +131,12 @@ fun HomeScreen(
                                     draggedIndex = tools.indexOfFirst { it.id == tool.id }
                                     dragOffset = Offset.Zero
                                     val completed = drag(longPress.id) { change ->
-                                        change.consume()
+                                        // Read positionChange() before consume() — a change
+                                        // marked consumed reports Offset.Zero from
+                                        // positionChange(), which silently zeroed every drag
+                                        // delta when consume() ran first.
                                         dragOffset += change.positionChange()
+                                        change.consume()
                                         val currentIndex = draggedIndex ?: return@drag
                                         val originCenter = gridState.itemCenterOrNull(currentIndex) ?: return@drag
                                         val targetIndex = gridState.indexAtPosition(originCenter + dragOffset)
