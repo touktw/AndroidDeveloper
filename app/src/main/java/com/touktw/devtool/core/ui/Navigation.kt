@@ -10,6 +10,9 @@ import androidx.navigation3.runtime.rememberSavedStateNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.rememberSceneSetupNavEntryDecorator
 import com.touktw.devtool.feature.home.HomeScreen
+import com.touktw.devtool.feature.encoding.EncodingDetailScreen
+import com.touktw.devtool.feature.encoding.EncodingListScreen
+import com.touktw.devtool.feature.encoding.EncodingToolId
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -17,6 +20,9 @@ data object HomeKey : NavKey
 
 @Serializable
 data object EncodingListKey : NavKey
+
+@Serializable
+data class EncodingDetailKey(val toolId: EncodingToolId) : NavKey
 
 @Serializable
 data object DeviceSpecKey : NavKey
@@ -51,6 +57,12 @@ fun DevToolNavDisplay() {
         entryProvider = entryProvider {
             entry<HomeKey> {
                 HomeScreen(onToolClick = { key -> backStack.add(key) })
+            }
+            entry<EncodingListKey> {
+                EncodingListScreen(onToolClick = { tool -> backStack.add(EncodingDetailKey(tool)) })
+            }
+            entry<EncodingDetailKey> { key ->
+                EncodingDetailScreen(key.toolId)
             }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
