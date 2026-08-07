@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,17 +33,22 @@ fun QrGenerateScreen() {
     var bitmap: Bitmap? by remember { mutableStateOf(null) }
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(true) }
+    val snackbarHostState = remember { SnackbarHostState() }
 
     fun createQr() {
         scope.launch {
             enabled = false
             bitmap = runCatching { QrCodeGenerator.generate(text) }.getOrNull()
+            if (bitmap == null) {
+                snackbarHostState.showSnackbar("QR 생성에 실패했습니다.")
+            }
             enabled = true
         }
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("QR 생성") }) }
+        topBar = { TopAppBar(title = { Text("QR 생성") }) },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(
             modifier = Modifier
