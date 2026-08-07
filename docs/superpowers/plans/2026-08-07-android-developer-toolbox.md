@@ -4,9 +4,11 @@
 
 **Goal:** Build "Android Developer" — an on-device Android app that gives Android developers a single toolbox for device/app info, network+QR tools, encoding/conversion utilities, and USB/wireless debugging toggles.
 
-**Architecture:** Single-module Jetpack Compose (Material 3) app with feature-package boundaries (`feature/encoding`, `feature/deviceinfo`, `feature/network`, `feature/devoptions`, `core/ui`, `core/di`). Navigation-Compose for screen routing, Koin for DI. Screens touching system APIs use a `Provider`/`Repository` interface + ViewModel(StateFlow) so business logic is unit-testable with MockK; pure conversion logic has zero Android dependency and is tested directly on the JVM.
+**Architecture:** Single-module Jetpack Compose (Material 3) app with feature-package boundaries (`feature/encoding`, `feature/deviceinfo`, `feature/network`, `feature/devoptions`, `core/ui`, `core/di`). Navigation 3 (`NavDisplay` + a `List<NavKey>` backstack, no string routes) for screen routing, Koin for DI. Screens touching system APIs use a `Provider`/`Repository` interface + ViewModel(StateFlow) so business logic is unit-testable with MockK; pure conversion logic has zero Android dependency and is tested directly on the JVM.
 
-**Tech Stack:** Kotlin 2.0.21 (K2), Jetpack Compose (BOM 2024.09.00) + Material 3, Navigation-Compose 2.8.0, Koin 3.5.6, kotlinx-serialization-json 1.7.1, ZXing core 3.5.3 (QR generation), CameraX 1.3.4 + ML Kit Barcode Scanning 17.3.0 (QR scan), JUnit 5 (via `de.mannodermaus.android-junit5` plugin) + MockK 1.13.12 + kotlinx-coroutines-test 1.8.1.
+**Tech Stack:** Kotlin 2.0.21 (K2), Jetpack Compose (BOM 2024.09.00) + Material 3, Navigation 3 (`androidx.navigation3-runtime`/`-ui` + `lifecycle-viewmodel-navigation3`) with kotlinx-serialization-backed `NavKey`s, Koin 3.5.6, kotlinx-serialization-json 1.7.1, ZXing core 3.5.3 (QR generation), CameraX 1.3.4 + ML Kit Barcode Scanning 17.3.0 (QR scan), JUnit 5 (via `de.mannodermaus.android-junit5` plugin) + MockK 1.13.12 + kotlinx-coroutines-test 1.8.1.
+
+> **Navigation 3 caveat:** `androidx.navigation3` is a young, fast-moving library. The artifact version pinned below (`1.0.0-alpha08`) is this plan author's best knowledge as of the plan's writing date and may already be superseded — when Task 1 is executed, check the current `androidx.navigation3:navigation3-runtime` / `navigation3-ui` / `androidx.lifecycle:lifecycle-viewmodel-navigation3` versions (and that the package paths below still match) before pinning.
 
 ## Global Constraints
 
@@ -94,7 +96,7 @@ AndroidDeveloper/
 - Create: `app/src/main/java/com/touktw/devtool/feature/home/HomeScreen.kt`
 
 **Interfaces:**
-- Produces: `Routes` object (route string constants, in `Navigation.kt`) — every later task adds a route here
+- Produces: `HomeKey : NavKey` and `DevToolNavDisplay()` composable (in `Navigation.kt`) — every later task adds its own `NavKey` type(s) and `entry<...>` block here
 - Produces: `appModule: org.koin.core.module.Module` (in `AppModule.kt`) — every later task adds Koin bindings here
 - Produces: `DevToolTheme(content: @Composable () -> Unit)` — wraps every screen
 
@@ -195,7 +197,9 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.6")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
-    implementation("androidx.navigation:navigation-compose:2.8.0")
+    implementation("androidx.navigation3:navigation3-runtime:1.0.0-alpha08")
+    implementation("androidx.navigation3:navigation3-ui:1.0.0-alpha08")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-navigation3:1.0.0-alpha08")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
@@ -346,21 +350,38 @@ fun HomeScreen() {
 package com.touktw.devtool.core.ui
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entry
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSavedStateNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.rememberSceneSetupNavEntryDecorator
 import com.touktw.devtool.feature.home.HomeScreen
+import kotlinx.serialization.Serializable
 
-object Routes {
-    const val HOME = "home"
-}
+@Serializable
+data object HomeKey : NavKey
 
 @Composable
-fun DevToolNavHost() {
-    val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = Routes.HOME) {
-        composable(Routes.HOME) { HomeScreen() }
-    }
+fun DevToolNavDisplay() {
+    val backStack = rememberNavBackStack(HomeKey)
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.removeLastOrNull() },
+        entryDecorators = listOf(
+            rememberSceneSetupNavEntryDecorator(),
+            rememberSavedStateNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+            entry<HomeKey> { HomeScreen() }
+            // Each feature task appends its own NavKey declaration(s) above,
+            // and its own entry<...> { ... } line inside this block.
+        }
+    )
 }
 ```
 
@@ -372,7 +393,7 @@ package com.touktw.devtool
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.touktw.devtool.core.ui.DevToolNavHost
+import com.touktw.devtool.core.ui.DevToolNavDisplay
 import com.touktw.devtool.core.ui.DevToolTheme
 
 class MainActivity : ComponentActivity() {
@@ -380,7 +401,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             DevToolTheme {
-                DevToolNavHost()
+                DevToolNavDisplay()
             }
         }
     }
@@ -404,45 +425,62 @@ git commit -m "Scaffold Android Developer app (Compose + Koin + JUnit5/MockK)"
 
 ---
 
-### Task 2: Home tool grid + route registry wiring
+### Task 2: Home tool grid + NavKey registry wiring
 
 **Files:**
 - Modify: `app/src/main/java/com/touktw/devtool/feature/home/HomeScreen.kt`
 - Modify: `app/src/main/java/com/touktw/devtool/core/ui/Navigation.kt`
 
 **Interfaces:**
-- Consumes: `Routes` object from Task 1
-- Produces: `Routes.ENCODING_LIST`, `Routes.DEVICE_SPEC`, `Routes.INSTALLED_APPS`, `Routes.NETWORK_STATUS`, `Routes.QR_GENERATE`, `Routes.QR_SCAN`, `Routes.DEV_OPTIONS` route constants that later tasks' `composable(...)` destinations attach to
-- Produces: `HomeTool(title: String, route: String)` data class and the grid's navigation callback `onToolClick: (String) -> Unit`
+- Consumes: `HomeKey`, `DevToolNavDisplay` scaffolding from Task 1
+- Produces: `EncodingListKey`, `DeviceSpecKey`, `InstalledAppsKey`, `NetworkStatusKey`, `QrGenerateKey`, `QrScanKey`, `DevOptionsKey` — all `@Serializable data object ... : NavKey` — that later tasks' `entry<...>` blocks attach screens to (`EncodingDetailKey` and `AppDetailKey`, which carry data, are declared later in Tasks 4 and 6 alongside the screens that use them)
+- Produces: `HomeTool(title: String, key: NavKey)` data class and the grid's navigation callback `onToolClick: (NavKey) -> Unit`
 
-This task only wires *navigation targets* — the destinations themselves are added to `Navigation.kt` in the tasks that build each screen (Tasks 4, 5, 6, 7, 8, 9, 12). Route constants that don't have a screen yet are added now so `HomeScreen` compiles against the full list from the start.
+This task only wires *navigation targets* — the destinations themselves are added to `Navigation.kt` in the tasks that build each screen (Tasks 4, 5, 6, 7, 8, 9, 12). Keys that don't have a screen yet are declared now so `HomeScreen` compiles against the full tool list from the start; pushing one onto the backstack before its `entry<...>` exists will throw at runtime, which is fine since nothing taps those cards until their task lands.
 
-- [ ] **Step 1: Add all route constants to `Routes`**
+- [ ] **Step 1: Add the remaining `NavKey` declarations to `Navigation.kt`**
 
-Replace the `Routes` object in `Navigation.kt`:
+Add these above `DevToolNavDisplay`, alongside `HomeKey`:
 
 ```kotlin
-object Routes {
-    const val HOME = "home"
-    const val ENCODING_LIST = "encoding_list"
-    const val ENCODING_DETAIL = "encoding_detail/{toolId}"
-    fun encodingDetail(toolId: String) = "encoding_detail/$toolId"
-    const val DEVICE_SPEC = "device_spec"
-    const val INSTALLED_APPS = "installed_apps"
-    const val APP_DETAIL = "app_detail/{packageName}"
-    fun appDetail(packageName: String) = "app_detail/$packageName"
-    const val NETWORK_STATUS = "network_status"
-    const val QR_GENERATE = "qr_generate"
-    const val QR_SCAN = "qr_scan"
-    const val DEV_OPTIONS = "dev_options"
-}
+@Serializable
+data object EncodingListKey : NavKey
+
+@Serializable
+data object DeviceSpecKey : NavKey
+
+@Serializable
+data object InstalledAppsKey : NavKey
+
+@Serializable
+data object NetworkStatusKey : NavKey
+
+@Serializable
+data object QrGenerateKey : NavKey
+
+@Serializable
+data object QrScanKey : NavKey
+
+@Serializable
+data object DevOptionsKey : NavKey
 ```
 
-- [ ] **Step 2: Rewrite `HomeScreen.kt` as a tool grid**
+- [ ] **Step 2: Update the `HomeKey` entry to wire navigation**
+
+In `DevToolNavDisplay`'s `entryProvider { }`, change:
+
+```kotlin
+            entry<HomeKey> {
+                HomeScreen(onToolClick = { key -> backStack.add(key) })
+            }
+```
+
+- [ ] **Step 3: Rewrite `HomeScreen.kt` as a tool grid**
 
 ```kotlin
 package com.touktw.devtool.feature.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -454,22 +492,29 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.touktw.devtool.core.ui.Routes
+import androidx.navigation3.runtime.NavKey
+import com.touktw.devtool.core.ui.DeviceSpecKey
+import com.touktw.devtool.core.ui.DevOptionsKey
+import com.touktw.devtool.core.ui.EncodingListKey
+import com.touktw.devtool.core.ui.InstalledAppsKey
+import com.touktw.devtool.core.ui.NetworkStatusKey
+import com.touktw.devtool.core.ui.QrGenerateKey
+import com.touktw.devtool.core.ui.QrScanKey
 
-data class HomeTool(val title: String, val route: String)
+data class HomeTool(val title: String, val key: NavKey)
 
 private val homeTools = listOf(
-    HomeTool("인코딩/변환 도구", Routes.ENCODING_LIST),
-    HomeTool("기기 정보", Routes.DEVICE_SPEC),
-    HomeTool("설치된 앱", Routes.INSTALLED_APPS),
-    HomeTool("네트워크 상태", Routes.NETWORK_STATUS),
-    HomeTool("QR 생성", Routes.QR_GENERATE),
-    HomeTool("QR 스캔", Routes.QR_SCAN),
-    HomeTool("개발자 옵션", Routes.DEV_OPTIONS),
+    HomeTool("인코딩/변환 도구", EncodingListKey),
+    HomeTool("기기 정보", DeviceSpecKey),
+    HomeTool("설치된 앱", InstalledAppsKey),
+    HomeTool("네트워크 상태", NetworkStatusKey),
+    HomeTool("QR 생성", QrGenerateKey),
+    HomeTool("QR 스캔", QrScanKey),
+    HomeTool("개발자 옵션", DevOptionsKey),
 )
 
 @Composable
-fun HomeScreen(onToolClick: (String) -> Unit) {
+fun HomeScreen(onToolClick: (NavKey) -> Unit) {
     Scaffold(
         topBar = { TopAppBar(title = { Text("Android Developer") }) }
     ) { padding ->
@@ -478,12 +523,12 @@ fun HomeScreen(onToolClick: (String) -> Unit) {
             modifier = Modifier.padding(padding)
         ) {
             items(homeTools) { tool ->
-                Card(modifier = Modifier.padding(8.dp)) {
-                    Text(
-                        text = tool.title,
-                        modifier = Modifier
-                            .padding(16.dp)
-                    )
+                Card(
+                    modifier = Modifier
+                        .padding(8.dp)
+                        .clickable { onToolClick(tool.key) }
+                ) {
+                    Text(text = tool.title, modifier = Modifier.padding(16.dp))
                 }
             }
         }
@@ -491,45 +536,19 @@ fun HomeScreen(onToolClick: (String) -> Unit) {
 }
 ```
 
-(The click handler is wired to `Card`'s `onClick` in Step 3 below — split out here for readability; apply it directly on the `Card`'s `Modifier.clickable { onToolClick(tool.route) }` when writing the file.)
-
-- [ ] **Step 3: Wire `onToolClick` in `HomeScreen`'s `Card`**
-
-Update the `Card` in the file just written to actually navigate:
-
-```kotlin
-                Card(
-                    modifier = Modifier
-                        .padding(8.dp)
-                        .clickable { onToolClick(tool.route) }
-                ) {
-```
-
-Add `import androidx.compose.foundation.clickable` to the file's imports.
-
-- [ ] **Step 4: Update `DevToolNavHost` to pass the callback**
-
-In `Navigation.kt`, change the `Routes.HOME` destination:
-
-```kotlin
-        composable(Routes.HOME) {
-            HomeScreen(onToolClick = { route -> navController.navigate(route) })
-        }
-```
-
-- [ ] **Step 5: Build and manually verify**
+- [ ] **Step 4: Build and manually verify**
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-Run the app: confirm a 2-column grid of 7 tool cards renders. Tapping a card whose destination doesn't exist yet will crash with "navigation destination not found" — that's expected until Tasks 4–9/12 add them; just confirm the grid renders and don't tap cards yet.
+Run the app: confirm a 2-column grid of 7 tool cards renders. Tapping a card whose `entry<...>` doesn't exist yet will crash — that's expected until Tasks 4–9/12 add them; just confirm the grid renders and don't tap cards yet.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 5: Commit**
 
 ```bash
 git add app/src/main/java/com/touktw/devtool/feature/home/HomeScreen.kt app/src/main/java/com/touktw/devtool/core/ui/Navigation.kt
-git commit -m "Add home tool grid and full route registry"
+git commit -m "Add home tool grid and full NavKey registry"
 ```
 
 ---
@@ -719,8 +738,8 @@ git commit -m "Add pure encoding/conversion utilities with unit tests"
 - Modify: `app/src/main/java/com/touktw/devtool/core/ui/Navigation.kt`
 
 **Interfaces:**
-- Consumes: `EncodingTools` functions from Task 3; `Routes.ENCODING_LIST`, `Routes.ENCODING_DETAIL`, `Routes.encodingDetail(toolId)` from Task 2
-- Produces: `EncodingToolId` enum (`BASE64`, `URL`, `HEX`, `JSON`, `TIMESTAMP`, `UUID`) that `EncodingListScreen` navigates with and `EncodingDetailScreen` switches on
+- Consumes: `EncodingTools` functions from Task 3; `EncodingListKey` from Task 2's `Navigation.kt`
+- Produces: `EncodingToolId` enum (`BASE64`, `URL`, `HEX`, `JSON`, `TIMESTAMP`, `UUID`) that `EncodingListScreen` navigates with and `EncodingDetailScreen` switches on; `EncodingDetailKey(toolId: EncodingToolId) : NavKey` (declared in `Navigation.kt`) that the `entry<EncodingDetailKey>` block switches on
 
 - [ ] **Step 1: Write `EncodingListScreen.kt`**
 
@@ -737,7 +756,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import kotlinx.serialization.Serializable
 
+@Serializable
 enum class EncodingToolId(val title: String) {
     BASE64("Base64"),
     URL("URL Encode/Decode"),
@@ -845,21 +866,24 @@ fun EncodingDetailScreen(toolId: EncodingToolId) {
 }
 ```
 
-- [ ] **Step 3: Wire routes in `Navigation.kt`**
+- [ ] **Step 3: Add `EncodingDetailKey` and wire both destinations in `Navigation.kt`**
 
-Add imports `com.touktw.devtool.feature.encoding.EncodingDetailScreen`, `com.touktw.devtool.feature.encoding.EncodingListScreen`, `com.touktw.devtool.feature.encoding.EncodingToolId`, `androidx.navigation.NavType`, `androidx.navigation.navArgument`, and add these destinations inside `NavHost { ... }`:
+Add above `DevToolNavDisplay`, alongside the other `NavKey` declarations:
 
 ```kotlin
-        composable(Routes.ENCODING_LIST) {
-            EncodingListScreen(onToolClick = { tool -> navController.navigate(Routes.encodingDetail(tool.name)) })
-        }
-        composable(
-            route = Routes.ENCODING_DETAIL,
-            arguments = listOf(navArgument("toolId") { type = NavType.StringType })
-        ) { backStackEntry ->
-            val toolId = EncodingToolId.valueOf(backStackEntry.arguments!!.getString("toolId")!!)
-            EncodingDetailScreen(toolId)
-        }
+@Serializable
+data class EncodingDetailKey(val toolId: EncodingToolId) : NavKey
+```
+
+Add imports `com.touktw.devtool.feature.encoding.EncodingDetailScreen`, `com.touktw.devtool.feature.encoding.EncodingListScreen`, `com.touktw.devtool.feature.encoding.EncodingToolId`, and add these lines inside `entryProvider { }`:
+
+```kotlin
+            entry<EncodingListKey> {
+                EncodingListScreen(onToolClick = { tool -> backStack.add(EncodingDetailKey(tool)) })
+            }
+            entry<EncodingDetailKey> { key ->
+                EncodingDetailScreen(key.toolId)
+            }
 ```
 
 - [ ] **Step 4: Build and manually verify**
@@ -894,7 +918,7 @@ git commit -m "Add encoding tools list and detail screens"
 - Produces: `DeviceSpec` data class, `ScreenInfo` data class (`DeviceInfoModels.kt`)
 - Produces: `interface DeviceInfoProvider { fun getDeviceSpec(): DeviceSpec; fun getScreenInfo(): ScreenInfo }` and `class AndroidDeviceInfoProvider(context: Context) : DeviceInfoProvider`
 - Produces: `class DeviceInfoViewModel(provider: DeviceInfoProvider) : ViewModel()` exposing `state: StateFlow<DeviceInfoUiState>`
-- Consumes: nothing from earlier tasks besides `Routes.DEVICE_SPEC`
+- Consumes: `DeviceSpecKey` from Task 2's `Navigation.kt`
 
 - [ ] **Step 1: Write `DeviceInfoModels.kt`**
 
@@ -1151,12 +1175,12 @@ In `AppModule.kt`, add inside `module { ... }`:
 
 Add imports `com.touktw.devtool.feature.deviceinfo.AndroidDeviceInfoProvider`, `com.touktw.devtool.feature.deviceinfo.DeviceInfoProvider`, `com.touktw.devtool.feature.deviceinfo.DeviceInfoViewModel`, `org.koin.android.ext.koin.androidContext`, `org.koin.androidx.viewmodel.dsl.viewModel`.
 
-- [ ] **Step 9: Wire the route**
+- [ ] **Step 9: Wire the entry**
 
-In `Navigation.kt`, add import `com.touktw.devtool.feature.deviceinfo.DeviceInfoScreen` and inside `NavHost { ... }`:
+In `Navigation.kt`, add import `com.touktw.devtool.feature.deviceinfo.DeviceInfoScreen` and inside `entryProvider { }`:
 
 ```kotlin
-        composable(Routes.DEVICE_SPEC) { DeviceInfoScreen() }
+            entry<DeviceSpecKey> { DeviceInfoScreen() }
 ```
 
 - [ ] **Step 10: Build and manually verify**
@@ -1192,7 +1216,8 @@ git commit -m "Add device spec info feature with tested ViewModel"
 - Produces: `InstalledAppSummary`, `AppDetail` data classes
 - Produces: `interface InstalledAppsProvider { fun listInstalledApps(): List<InstalledAppSummary>; fun getAppDetail(packageName: String): AppDetail }` and `class AndroidInstalledAppsProvider(packageManager: PackageManager) : InstalledAppsProvider`
 - Produces: `class InstalledAppsViewModel(provider: InstalledAppsProvider) : ViewModel()` exposing `state: StateFlow<InstalledAppsUiState>`
-- Consumes: `Routes.INSTALLED_APPS`, `Routes.APP_DETAIL`, `Routes.appDetail(packageName)` from Task 2
+- Produces: `AppDetailKey(packageName: String) : NavKey` (declared in `Navigation.kt`) that the `entry<AppDetailKey>` block switches on
+- Consumes: `InstalledAppsKey` from Task 2's `Navigation.kt`
 
 - [ ] **Step 1: Write `InstalledAppsModels.kt`**
 
@@ -1476,20 +1501,24 @@ In `AppModule.kt`, add:
     viewModel { InstalledAppsViewModel(get()) }
 ```
 
-- [ ] **Step 10: Wire routes**
+- [ ] **Step 10: Add `AppDetailKey` and wire both entries**
 
-In `Navigation.kt`, add imports for `AppDetailScreen`, `InstalledAppsScreen`, `NavType`, `navArgument` (if not already imported), and:
+Add above `DevToolNavDisplay`, alongside the other `NavKey` declarations:
 
 ```kotlin
-        composable(Routes.INSTALLED_APPS) {
-            InstalledAppsScreen(onAppClick = { pkg -> navController.navigate(Routes.appDetail(pkg)) })
-        }
-        composable(
-            route = Routes.APP_DETAIL,
-            arguments = listOf(navArgument("packageName") { type = NavType.StringType })
-        ) { backStackEntry ->
-            AppDetailScreen(backStackEntry.arguments!!.getString("packageName")!!)
-        }
+@Serializable
+data class AppDetailKey(val packageName: String) : NavKey
+```
+
+Add imports for `AppDetailScreen`, `InstalledAppsScreen`, and inside `entryProvider { }`:
+
+```kotlin
+            entry<InstalledAppsKey> {
+                InstalledAppsScreen(onAppClick = { pkg -> backStack.add(AppDetailKey(pkg)) })
+            }
+            entry<AppDetailKey> { key ->
+                AppDetailScreen(key.packageName)
+            }
 ```
 
 - [ ] **Step 11: Build and manually verify**
@@ -1524,7 +1553,7 @@ git commit -m "Add installed apps list and detail feature with tested provider"
 - Produces: `NetworkStatusInfo` data class, `enum class NetworkTransport { WIFI, CELLULAR, ETHERNET, OTHER, NONE }`
 - Produces: `interface NetworkStatusProvider { fun getStatus(): NetworkStatusInfo }` and `class AndroidNetworkStatusProvider(connectivityManager: ConnectivityManager) : NetworkStatusProvider`
 - Produces: `class NetworkStatusViewModel(provider: NetworkStatusProvider) : ViewModel()` exposing `state: StateFlow<NetworkStatusUiState>`
-- Consumes: `Routes.NETWORK_STATUS` from Task 2
+- Consumes: `NetworkStatusKey` from Task 2's `Navigation.kt`
 
 - [ ] **Step 1: Write `NetworkStatusModels.kt`**
 
@@ -1740,12 +1769,12 @@ In `AppModule.kt`, add import `android.net.ConnectivityManager` and:
     viewModel { NetworkStatusViewModel(get()) }
 ```
 
-- [ ] **Step 9: Wire the route**
+- [ ] **Step 9: Wire the entry**
 
-In `Navigation.kt`, add import `com.touktw.devtool.feature.network.NetworkStatusScreen` and:
+In `Navigation.kt`, add import `com.touktw.devtool.feature.network.NetworkStatusScreen` and inside `entryProvider { }`:
 
 ```kotlin
-        composable(Routes.NETWORK_STATUS) { NetworkStatusScreen() }
+            entry<NetworkStatusKey> { NetworkStatusScreen() }
 ```
 
 - [ ] **Step 10: Build and manually verify**
@@ -1774,7 +1803,7 @@ git commit -m "Add network status feature with tested provider"
 
 **Interfaces:**
 - Produces: `object QrCodeGenerator { fun generate(content: String, sizePx: Int = 512): android.graphics.Bitmap? }`
-- Consumes: `Routes.QR_GENERATE` from Task 2
+- Consumes: `QrGenerateKey` from Task 2's `Navigation.kt`
 
 `QrCodeGenerator.generate` calls into `android.graphics.Bitmap`, which is a stub on the JVM unit-test classpath — this task is implementation + manual verification only, no unit test (consistent with the spec excluding graphics/UI rendering from the unit-test scope).
 
@@ -1849,12 +1878,12 @@ fun QrGenerateScreen() {
 }
 ```
 
-- [ ] **Step 3: Wire the route**
+- [ ] **Step 3: Wire the entry**
 
-In `Navigation.kt`, add import `com.touktw.devtool.feature.network.QrGenerateScreen` and:
+In `Navigation.kt`, add import `com.touktw.devtool.feature.network.QrGenerateScreen` and inside `entryProvider { }`:
 
 ```kotlin
-        composable(Routes.QR_GENERATE) { QrGenerateScreen() }
+            entry<QrGenerateKey> { QrGenerateScreen() }
 ```
 
 - [ ] **Step 4: Build and manually verify**
@@ -1881,7 +1910,7 @@ git commit -m "Add QR code generation screen"
 - Modify: `app/src/main/java/com/touktw/devtool/core/ui/Navigation.kt`
 
 **Interfaces:**
-- Consumes: `Routes.QR_SCAN` from Task 2; `CAMERA` permission declared in Task 1's manifest
+- Consumes: `QrScanKey` from Task 2's `Navigation.kt`; `CAMERA` permission declared in Task 1's manifest
 
 CameraX preview + ML Kit barcode analysis is framework glue with no meaningful pure-logic seam — implementation + manual verification only, same rationale as Task 8.
 
@@ -1993,12 +2022,12 @@ fun QrScanScreen() {
 }
 ```
 
-- [ ] **Step 2: Wire the route**
+- [ ] **Step 2: Wire the entry**
 
-In `Navigation.kt`, add import `com.touktw.devtool.feature.network.QrScanScreen` and:
+In `Navigation.kt`, add import `com.touktw.devtool.feature.network.QrScanScreen` and inside `entryProvider { }`:
 
 ```kotlin
-        composable(Routes.QR_SCAN) { QrScanScreen() }
+            entry<QrScanKey> { QrScanScreen() }
 ```
 
 - [ ] **Step 3: Build and manually verify**
@@ -2565,7 +2594,7 @@ git commit -m "Add wireless debugging toggle with tested ViewModel"
 - Modify: `app/src/main/java/com/touktw/devtool/core/ui/Navigation.kt`
 
 **Interfaces:**
-- Consumes: `UsbDebuggingScreen` (Task 10), `WirelessDebuggingScreen` (Task 11), `Routes.DEV_OPTIONS` (Task 2)
+- Consumes: `UsbDebuggingScreen` (Task 10), `WirelessDebuggingScreen` (Task 11), `DevOptionsKey` (Task 2's `Navigation.kt`)
 
 This is the last task — after it, every card on the home grid (built in Task 2) leads to a working screen.
 
@@ -2617,12 +2646,12 @@ fun DevOptionsScreen() {
 }
 ```
 
-- [ ] **Step 2: Wire the route**
+- [ ] **Step 2: Wire the entry**
 
-In `Navigation.kt`, add import `com.touktw.devtool.feature.devoptions.DevOptionsScreen` and:
+In `Navigation.kt`, add import `com.touktw.devtool.feature.devoptions.DevOptionsScreen` and inside `entryProvider { }`:
 
 ```kotlin
-        composable(Routes.DEV_OPTIONS) { DevOptionsScreen() }
+            entry<DevOptionsKey> { DevOptionsScreen() }
 ```
 
 - [ ] **Step 3: Full-app manual verification**
