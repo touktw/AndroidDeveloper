@@ -1,7 +1,9 @@
 package com.touktw.devtool.feature.home
 
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -26,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
@@ -35,8 +38,6 @@ import com.touktw.devtool.core.ui.InstalledAppsKey
 import com.touktw.devtool.core.ui.NetworkStatusKey
 import com.touktw.devtool.core.ui.QrGenerateKey
 import com.touktw.devtool.core.ui.QrScanKey
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
 data class HomeTool(val id: String, val title: String, val key: NavKey)
@@ -115,41 +116,41 @@ fun HomeScreen(
                             }
                         }
                         .pointerInput(tool.id) {
-                            coroutineScope {
-                                launch {
-                                    detectTapGestures(onTap = { onToolClick(tool.key) })
-                                }
-                                launch {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = {
-                                            draggedIndex = tools.indexOfFirst { it.id == tool.id }
-                                            dragOffset = Offset.Zero
-                                        },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            dragOffset += amount
-                                            val currentIndex = draggedIndex ?: return@detectDragGesturesAfterLongPress
-                                            val originCenter = gridState.itemCenterOrNull(currentIndex)
-                                                ?: return@detectDragGesturesAfterLongPress
-                                            val targetIndex = gridState.indexAtPosition(originCenter + dragOffset)
-                                            if (targetIndex != null && targetIndex != currentIndex) {
-                                                tools = tools.toMutableList().apply {
-                                                    add(targetIndex, removeAt(currentIndex))
-                                                }
-                                                draggedIndex = targetIndex
-                                                dragOffset = Offset.Zero
+                            // A single gesture detector, not two competing ones: previously
+                            // detectTapGestures and detectDragGesturesAfterLongPress ran as two
+                            // separate coroutines racing on the same pointer events, and
+                            // detectDragGesturesAfterLongPress's internal long-press/slop
+                            // handling could mark small finger jitter as consumed, making the
+                            // concurrent tap detector miss taps intermittently. Mirroring
+                            // detectDragGesturesAfterLongPress's own implementation but adding a
+                            // tap branch keeps it to one detector, so a normal tap always fires.
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val longPress = awaitLongPressOrCancellation(down.id)
+                                if (longPress != null) {
+                                    draggedIndex = tools.indexOfFirst { it.id == tool.id }
+                                    dragOffset = Offset.Zero
+                                    val completed = drag(longPress.id) { change ->
+                                        change.consume()
+                                        dragOffset += change.positionChange()
+                                        val currentIndex = draggedIndex ?: return@drag
+                                        val originCenter = gridState.itemCenterOrNull(currentIndex) ?: return@drag
+                                        val targetIndex = gridState.indexAtPosition(originCenter + dragOffset)
+                                        if (targetIndex != null && targetIndex != currentIndex) {
+                                            tools = tools.toMutableList().apply {
+                                                add(targetIndex, removeAt(currentIndex))
                                             }
-                                        },
-                                        onDragEnd = {
-                                            draggedIndex = null
+                                            draggedIndex = targetIndex
                                             dragOffset = Offset.Zero
-                                            orderStore.saveOrder(tools.map { it.id })
-                                        },
-                                        onDragCancel = {
-                                            draggedIndex = null
-                                            dragOffset = Offset.Zero
-                                        },
-                                    )
+                                        }
+                                    }
+                                    draggedIndex = null
+                                    dragOffset = Offset.Zero
+                                    if (completed) {
+                                        orderStore.saveOrder(tools.map { it.id })
+                                    }
+                                } else {
+                                    onToolClick(tool.key)
                                 }
                             }
                         }
