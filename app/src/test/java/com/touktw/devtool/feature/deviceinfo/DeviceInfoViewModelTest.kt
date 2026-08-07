@@ -30,7 +30,7 @@ class DeviceInfoViewModelTest {
     }
 
     @Test
-    fun `loads device spec and screen info from provider`() = runTest {
+    fun `loads device spec and screen info from provider`() = runTest(dispatcher) {
         val spec = DeviceSpec(
             model = "Pixel 8", manufacturer = "Google", osVersion = "15", apiLevel = 35,
             cpuAbi = "arm64-v8a", totalRamBytes = 8_000_000_000, availableRamBytes = 3_000_000_000,
@@ -42,7 +42,7 @@ class DeviceInfoViewModelTest {
             every { getScreenInfo() } returns screen
         }
 
-        val viewModel = DeviceInfoViewModel(provider)
+        val viewModel = DeviceInfoViewModel(provider, dispatcher)
         dispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.state.value
