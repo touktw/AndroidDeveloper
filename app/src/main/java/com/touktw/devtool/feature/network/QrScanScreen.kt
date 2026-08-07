@@ -15,7 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,13 +47,21 @@ fun QrScanScreen() {
         hasCameraPermission = granted
     }
 
+    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
+    val scanner = remember { BarcodeScanning.getClient() }
+
+    LaunchedEffect(hasCameraPermission) {
+        if (!hasCameraPermission) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
     Scaffold(
         topBar = { TopAppBar(title = { Text("QR 스캔") }) }
     ) { padding ->
         Column(modifier = Modifier.padding(padding)) {
             if (!hasCameraPermission) {
                 Text("카메라 권한이 필요합니다.")
-                permissionLauncher.launch(Manifest.permission.CAMERA)
                 return@Column
             }
 
@@ -64,8 +72,6 @@ fun QrScanScreen() {
                 factory = { ctx ->
                     val previewView = PreviewView(ctx)
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
-                    val analysisExecutor = Executors.newSingleThreadExecutor()
-                    val scanner = BarcodeScanning.getClient()
 
                     cameraProviderFuture.addListener({
                         val cameraProvider = cameraProviderFuture.get()
@@ -98,6 +104,10 @@ fun QrScanScreen() {
                     }, ContextCompat.getMainExecutor(ctx))
 
                     previewView
+                },
+                onRelease = {
+                    analysisExecutor.shutdown()
+                    scanner.close()
                 }
             )
         }
