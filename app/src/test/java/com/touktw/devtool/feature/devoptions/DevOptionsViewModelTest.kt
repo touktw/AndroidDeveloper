@@ -1,0 +1,124 @@
+package com.touktw.devtool.feature.devoptions
+
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class DevOptionsViewModelTest {
+
+    @Test
+    fun `reflects no permission and both toggles disabled when permission is not granted`() {
+        val repository = mockk<AdbSettingsRepository> {
+            every { isWirelessDebuggingSupported() } returns true
+        }
+
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { false })
+
+        assertFalse(viewModel.state.value.hasPermission)
+        assertFalse(viewModel.state.value.usbDebuggingEnabled)
+        assertFalse(viewModel.state.value.wirelessDebuggingEnabled)
+    }
+
+    @Test
+    fun `loads both usb and wireless enabled state when permission is granted`() {
+        val repository = mockk<AdbSettingsRepository> {
+            every { isUsbDebuggingEnabled() } returns true
+            every { isWirelessDebuggingEnabled() } returns true
+            every { isWirelessDebuggingSupported() } returns true
+        }
+
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
+
+        assertTrue(viewModel.state.value.hasPermission)
+        assertTrue(viewModel.state.value.usbDebuggingEnabled)
+        assertTrue(viewModel.state.value.wirelessDebuggingEnabled)
+    }
+
+    @Test
+    fun `wirelessDebuggingSupport reflects the repository regardless of permission`() {
+        val repository = mockk<AdbSettingsRepository>(relaxed = true) {
+            every { isWirelessDebuggingSupported() } returns false
+        }
+
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
+
+        assertFalse(viewModel.state.value.wirelessDebuggingSupport)
+    }
+
+    @Test
+    fun `refresh updates usb and wireless state together, not independently`() {
+        val repository = mockk<AdbSettingsRepository>()
+        every { repository.isWirelessDebuggingSupported() } returns true
+        every { repository.isUsbDebuggingEnabled() } returns false
+        every { repository.isWirelessDebuggingEnabled() } returns false
+
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
+        assertFalse(viewModel.state.value.usbDebuggingEnabled)
+        assertFalse(viewModel.state.value.wirelessDebuggingEnabled)
+
+        every { repository.isUsbDebuggingEnabled() } returns true
+        every { repository.isWirelessDebuggingEnabled() } returns true
+        viewModel.refresh()
+
+        // A single refresh() call must pick up both USB and wireless state together —
+        // this is the fix for the bug where separate ViewModels desynced after
+        // granting adb permission and refreshing only one of them.
+        assertTrue(viewModel.state.value.usbDebuggingEnabled)
+        assertTrue(viewModel.state.value.wirelessDebuggingEnabled)
+    }
+
+    @Test
+    fun `toggleUsbDebugging is a no-op without permission`() {
+        val repository = mockk<AdbSettingsRepository>(relaxed = true)
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { false })
+
+        viewModel.toggleUsbDebugging(true)
+
+        verify(exactly = 0) { repository.setUsbDebuggingEnabled(any()) }
+    }
+
+    @Test
+    fun `toggleUsbDebugging writes through repository and updates state when permission is granted`() {
+        val repository = mockk<AdbSettingsRepository> {
+            every { isUsbDebuggingEnabled() } returns false
+            every { isWirelessDebuggingEnabled() } returns false
+            every { isWirelessDebuggingSupported() } returns true
+            every { setUsbDebuggingEnabled(true) } returns true
+        }
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
+
+        viewModel.toggleUsbDebugging(true)
+
+        assertTrue(viewModel.state.value.usbDebuggingEnabled)
+        verify { repository.setUsbDebuggingEnabled(true) }
+    }
+
+    @Test
+    fun `toggleWirelessDebugging is a no-op without permission`() {
+        val repository = mockk<AdbSettingsRepository>(relaxed = true)
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { false })
+
+        viewModel.toggleWirelessDebugging(true)
+
+        verify(exactly = 0) { repository.setWirelessDebuggingEnabled(any()) }
+    }
+
+    @Test
+    fun `toggleWirelessDebugging writes through repository and updates state when permission is granted`() {
+        val repository = mockk<AdbSettingsRepository> {
+            every { isUsbDebuggingEnabled() } returns false
+            every { isWirelessDebuggingEnabled() } returns false
+            every { isWirelessDebuggingSupported() } returns true
+            every { setWirelessDebuggingEnabled(true) } returns true
+        }
+        val viewModel = DevOptionsViewModel(repository, hasPermission = { true })
+
+        viewModel.toggleWirelessDebugging(true)
+
+        assertTrue(viewModel.state.value.wirelessDebuggingEnabled)
+        verify { repository.setWirelessDebuggingEnabled(true) }
+    }
+}
