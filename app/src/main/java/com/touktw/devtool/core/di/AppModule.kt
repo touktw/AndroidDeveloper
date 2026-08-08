@@ -22,6 +22,7 @@ import com.touktw.devtool.feature.quicklaunch.AppLaunchCountStore
 import com.touktw.devtool.feature.quicklaunch.DebugOffOnLaunchStore
 import com.touktw.devtool.feature.quicklaunch.PinnedAppsStore
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchAppFilter
+import com.touktw.devtool.feature.quicklaunch.AddQuickLaunchViewModel
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -53,6 +54,19 @@ val appModule = module {
     single { AppLaunchCountStore(androidContext()) }
     single { PinnedAppsStore(androidContext()) }
     single { DebugOffOnLaunchStore(androidContext()) }
+    viewModel {
+        AddQuickLaunchViewModel(
+            installedAppsProvider = get(),
+            appFilter = get(),
+            launchCountStore = get(),
+            pinnedAppsStore = get(),
+            debugOffOnLaunchStore = get(),
+            adbSettingsRepository = get(),
+            hasAdbPermission = {
+                SecureSettingsPermission.isGranted(androidContext())
+            }
+        )
+    }
     viewModel {
         QuickLaunchViewModel(
             installedAppsProvider = get(),

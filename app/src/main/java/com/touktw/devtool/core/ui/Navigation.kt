@@ -18,6 +18,7 @@ import com.touktw.devtool.feature.home.HomeScreen
 import com.touktw.devtool.feature.network.NetworkStatusScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
+import com.touktw.devtool.feature.quicklaunch.AddQuickLaunchScreen
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchScreen
 import kotlinx.serialization.Serializable
 
@@ -54,6 +55,9 @@ data object DevOptionsKey : NavKey
 @Serializable
 data object QuickLaunchKey : NavKey
 
+@Serializable
+data object AddQuickLaunchKey : NavKey
+
 @Composable
 fun DevToolNavDisplay() {
     val backStack = rememberNavBackStack(HomeKey)
@@ -86,7 +90,8 @@ fun DevToolNavDisplay() {
             entry<QrGenerateKey> { QrGenerateScreen() }
             entry<QrScanKey> { QrScanScreen() }
             entry<DevOptionsKey> { DevOptionsScreen() }
-            entry<QuickLaunchKey> { QuickLaunchScreen() }
+            entry<AddQuickLaunchKey> { AddQuickLaunchScreen() }
+            entry<QuickLaunchKey> { QuickLaunchScreen(onAddClick = { backStack.add(AddQuickLaunchKey) }) }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
         }

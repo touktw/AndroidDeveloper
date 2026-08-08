@@ -3,11 +3,13 @@ package com.touktw.devtool.feature.deviceinfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import com.touktw.devtool.support.getApplicationInfo
 import java.security.MessageDigest
 
 interface InstalledAppsProvider {
     fun listInstalledApps(): List<InstalledAppSummary>
     fun getAppDetail(packageName: String): AppDetail
+    fun listInstalledApps(packageNames: Set<String>): List<InstalledAppSummary>
 }
 
 class AndroidInstalledAppsProvider(
@@ -18,6 +20,18 @@ class AndroidInstalledAppsProvider(
     @Suppress("DEPRECATION")
     override fun listInstalledApps(): List<InstalledAppSummary> {
         return packageManager.getInstalledApplications(0).map { appInfo ->
+            InstalledAppSummary(
+                packageName = appInfo.packageName,
+                appName = packageManager.getApplicationLabel(appInfo).toString(),
+                versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }.getOrNull(),
+                isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                icon = appInfo.loadIcon(packageManager)
+            )
+        }
+    }
+
+    override fun listInstalledApps(packageNames: Set<String>): List<InstalledAppSummary> {
+        return packageNames.mapNotNull(packageManager::getApplicationInfo).map { appInfo ->
             InstalledAppSummary(
                 packageName = appInfo.packageName,
                 appName = packageManager.getApplicationLabel(appInfo).toString(),

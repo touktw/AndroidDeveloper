@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 @ExperimentalCoroutinesApi
-class QuickLaunchViewModelTest {
+class AddQuickLaunchViewModelTest {
 
     private val dispatcher = StandardTestDispatcher()
 
@@ -45,7 +45,7 @@ class QuickLaunchViewModelTest {
         debugOff: Set<String> = emptySet(),
         adbSettingsRepository: AdbSettingsRepository = mockk(relaxed = true),
         hasAdbPermission: () -> Boolean = { true },
-    ): QuickLaunchViewModel {
+    ): AddQuickLaunchViewModel {
         val installedAppsProvider = mockk<InstalledAppsProvider> {
             every { listInstalledApps() } returns apps
         }
@@ -61,7 +61,7 @@ class QuickLaunchViewModelTest {
         val debugOffOnLaunchStore = mockk<DebugOffOnLaunchStore>(relaxed = true) {
             every { loadEnabled() } returns debugOff
         }
-        return QuickLaunchViewModel(
+        return AddQuickLaunchViewModel(
             installedAppsProvider,
             filter,
             launchCountStore,
@@ -164,7 +164,7 @@ class QuickLaunchViewModelTest {
             // so the mock must return true then false across the two calls.
             every { togglePin("com.b") } returnsMany listOf(true, false)
         }
-        val viewModel = QuickLaunchViewModel(
+        val viewModel = AddQuickLaunchViewModel(
             mockk<InstalledAppsProvider> { every { listInstalledApps() } returns apps },
             mockk<QuickLaunchAppFilter> { every { isLaunchable(any()) } returns true },
             mockk<AppLaunchCountStore>(relaxed = true) { every { loadCounts() } returns emptyMap() },
@@ -194,7 +194,7 @@ class QuickLaunchViewModelTest {
         val installedAppsProvider = mockk<InstalledAppsProvider> {
             every { listInstalledApps() } returns listOf(summary("com.a", "A"), summary("com.b", "B"))
         }
-        val viewModel = QuickLaunchViewModel(
+        val viewModel = AddQuickLaunchViewModel(
             installedAppsProvider,
             mockk<QuickLaunchAppFilter> { every { isLaunchable(any()) } returns true },
             mockk<AppLaunchCountStore>(relaxed = true) { every { loadCounts() } returns emptyMap() },
