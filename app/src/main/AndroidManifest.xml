@@ -29,5 +29,38 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".feature.devoptions.tile.UsbDebuggingTileService"
+            android:label="USB 디버깅"
+            android:icon="@drawable/ic_tile_usb"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".feature.devoptions.tile.WirelessDebuggingTileService"
+            android:label="무선 디버깅"
+            android:icon="@drawable/ic_tile_wireless"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".feature.devoptions.tile.AllDebuggingTileService"
+            android:label="디버깅 켜기/끄기"
+            android:icon="@drawable/ic_tile_debug_all"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
