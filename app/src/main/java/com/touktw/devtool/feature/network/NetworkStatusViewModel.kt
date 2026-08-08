@@ -43,7 +43,7 @@ class NetworkStatusViewModel(
                 onFailure = { e ->
                     // Keep the previously loaded status on a failed refresh instead of wiping it out.
                     _state.update { copy(isLoading = false) }
-                    CommonEvent.Error(e.message ?: "네트워크 상태를 불러오지 못했습니다").send()
+                    CommonEvent.Error(e.message?.takeIf { it.isNotBlank() } ?: "네트워크 상태를 불러오지 못했습니다").send()
                 },
             )
         }

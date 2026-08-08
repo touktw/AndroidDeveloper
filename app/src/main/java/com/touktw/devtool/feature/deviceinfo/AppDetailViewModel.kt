@@ -36,7 +36,7 @@ class AppDetailViewModel(
                 onSuccess = { detail -> _state.update { copy(isLoading = false, detail = detail) } },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }
-                    CommonEvent.Error(e.message ?: "앱 정보를 불러오지 못했습니다").send()
+                    CommonEvent.Error(e.message?.takeIf { it.isNotBlank() } ?: "앱 정보를 불러오지 못했습니다").send()
                 },
             )
         }

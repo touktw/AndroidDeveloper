@@ -75,6 +75,21 @@ class DeviceInfoViewModelTest {
     }
 
     @Test
+    fun `falls back to the default message when the exception message is blank`() = runTest(dispatcher) {
+        val provider = mockk<DeviceInfoProvider> {
+            every { getDeviceSpec() } throws RuntimeException("")
+        }
+
+        val viewModel = DeviceInfoViewModel(provider, dispatcher)
+        val events = mutableListOf<Event>()
+        val collectJob = launch { viewModel.event.toList(events) }
+        dispatcher.scheduler.advanceUntilIdle()
+        collectJob.cancel()
+
+        assertEquals("기기 정보를 불러오지 못했습니다", (events.single() as CommonEvent.Error).message)
+    }
+
+    @Test
     fun `does not send an error event on success`() = runTest(dispatcher) {
         val provider = mockk<DeviceInfoProvider> {
             every { getDeviceSpec() } returns DeviceSpec(

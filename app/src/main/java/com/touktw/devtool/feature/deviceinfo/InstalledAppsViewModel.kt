@@ -35,7 +35,7 @@ class InstalledAppsViewModel(
                 },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }
-                    CommonEvent.Error(e.message ?: "설치된 앱 목록을 불러오지 못했습니다").send()
+                    CommonEvent.Error(e.message?.takeIf { it.isNotBlank() } ?: "설치된 앱 목록을 불러오지 못했습니다").send()
                 },
             )
         }
