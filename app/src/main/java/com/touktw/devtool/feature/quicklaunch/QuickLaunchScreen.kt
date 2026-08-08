@@ -49,11 +49,8 @@ fun QuickLaunchScreen(
     CommonContainer(
         title = "빠른 실행 추가",
         viewModel = viewModel,
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-        ) {
+    ) {
+        Column() {
 
             if (state.isLoading) {
                 CommonLoading()

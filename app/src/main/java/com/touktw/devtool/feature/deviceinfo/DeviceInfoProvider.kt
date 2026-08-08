@@ -3,16 +3,25 @@ package com.touktw.devtool.feature.deviceinfo
 import android.app.ActivityManager
 import android.content.Context
 import android.hardware.display.DisplayManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.StatFs
 import android.view.Display
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import java.net.SocketException
 
 interface DeviceInfoProvider {
     fun getDeviceSpec(): DeviceSpec
     fun getScreenInfo(): ScreenInfo
+    fun getNetworkInfo(): NetworkInfo
 }
 
-class AndroidDeviceInfoProvider(private val context: Context) : DeviceInfoProvider {
+class AndroidDeviceInfoProvider(
+    private val context: Context,
+    private val connectivityManager: ConnectivityManager
+) : DeviceInfoProvider {
 
     override fun getDeviceSpec(): DeviceSpec {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -49,5 +58,34 @@ class AndroidDeviceInfoProvider(private val context: Context) : DeviceInfoProvid
             density = metrics.density,
             refreshRateHz = refreshRate,
         )
+    }
+
+    override fun getNetworkInfo(): NetworkInfo {
+        val network = connectivityManager.activeNetwork
+            ?: return NetworkInfo(isConnected = false, transport = NetworkTransport.NONE, ip = null)
+        val capabilities = connectivityManager.getNetworkCapabilities(network)
+            ?: return NetworkInfo(isConnected = false, transport = NetworkTransport.NONE, ip = null)
+
+        val transport = when {
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> NetworkTransport.WIFI
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> NetworkTransport.CELLULAR
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> NetworkTransport.ETHERNET
+            else -> NetworkTransport.OTHER
+        }
+
+        return NetworkInfo(
+            isConnected = true,
+            transport = transport,
+            ip = findDeviceIpAddress()
+        )
+    }
+
+    private fun findDeviceIpAddress(): String? = try {
+        NetworkInterface.getNetworkInterfaces().asSequence()
+            .flatMap { it.inetAddresses.asSequence() }
+            .firstOrNull { !it.isLoopbackAddress && it is Inet4Address }
+            ?.hostAddress
+    } catch (e: SocketException) {
+        null
     }
 }

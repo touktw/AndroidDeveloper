@@ -58,10 +58,9 @@ private fun DevOptionsLayout(
     val context = LocalContext.current
     CommonContainer(
         title = "개발자 옵션"
-    ) { padding ->
+    ) {
         Column(
             modifier = Modifier
-                .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {

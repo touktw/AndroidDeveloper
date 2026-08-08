@@ -19,3 +19,11 @@ data class ScreenInfo(
     val density: Float,
     val refreshRateHz: Float,
 )
+
+enum class NetworkTransport { WIFI, CELLULAR, ETHERNET, OTHER, NONE }
+
+data class NetworkInfo(
+    val isConnected: Boolean = false,
+    val transport: NetworkTransport = NetworkTransport.NONE,
+    val ip: String? = null,
+)

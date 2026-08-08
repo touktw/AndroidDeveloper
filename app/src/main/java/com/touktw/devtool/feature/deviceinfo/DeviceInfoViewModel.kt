@@ -11,10 +11,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+
 data class DeviceInfoUiState(
     val isLoading: Boolean = true,
     val deviceSpec: DeviceSpec? = null,
     val screenInfo: ScreenInfo? = null,
+    val networkInfo: NetworkInfo = NetworkInfo(),
 )
 
 class DeviceInfoViewModel(
@@ -31,17 +33,31 @@ class DeviceInfoViewModel(
 
     fun load() {
         viewModelScope.launch {
+            _state.update { copy(isLoading = true) }
             val result = withContext(ioDispatcher) {
-                runCatching { provider.getDeviceSpec() to provider.getScreenInfo() }
-                    .logOnFailure("Failed to load device info")
+                runCatching {
+                    Triple(
+                        provider.getDeviceSpec(),
+                        provider.getScreenInfo(),
+                        provider.getNetworkInfo(),
+                    )
+                }.logOnFailure("Failed to load device info")
             }
             result.fold(
-                onSuccess = { (spec, screen) ->
-                    _state.update { copy(isLoading = false, deviceSpec = spec, screenInfo = screen) }
+                onSuccess = { (spec, screen, network) ->
+                    _state.update {
+                        copy(
+                            isLoading = false,
+                            deviceSpec = spec,
+                            screenInfo = screen,
+                            networkInfo = network
+                        )
+                    }
                 },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }
-                    CommonEvent.Error(e.message?.takeIf { it.isNotBlank() } ?: "기기 정보를 불러오지 못했습니다").send()
+                    CommonEvent.Error(e.message?.takeIf { it.isNotBlank() } ?: "기기 정보를 불러오지 못했습니다")
+                        .send()
                 },
             )
         }

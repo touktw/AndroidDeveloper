@@ -26,10 +26,9 @@ fun EncodingDetailScreen(toolId: EncodingToolId) {
 
     CommonContainer(
         title = toolId.title
-    ) { padding ->
+    ) {
         Column(
             modifier = Modifier
-                .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {

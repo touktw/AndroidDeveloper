@@ -48,14 +48,14 @@ fun InstalledAppsScreen(
     CommonContainer(
         title = "설치된 앱",
         viewModel = viewModel,
-    ) { padding ->
+    ) {
         if (state.isLoading) {
             CommonLoading()
             return@CommonContainer
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            modifier = Modifier.padding(padding),
+            modifier = Modifier,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {

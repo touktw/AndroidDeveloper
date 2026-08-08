@@ -75,12 +75,8 @@ fun QrScanScreen() {
 
     CommonContainer(
         title = "QR 스캔",
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .fillMaxSize()
-        ) {
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             if (!hasCameraPermission) {
                 Text("카메라 권한이 필요합니다.")
                 return@Column

@@ -42,9 +42,11 @@ class DeviceInfoViewModelTest {
             totalStorageBytes = 128_000_000_000, availableStorageBytes = 64_000_000_000,
         )
         val screen = ScreenInfo(widthPx = 1080, heightPx = 2400, densityDpi = 420, density = 2.625f, refreshRateHz = 120f)
+        val networkInfo = NetworkInfo(isConnected = true, transport = NetworkTransport.WIFI, ip = "192.108.10.1")
         val provider = mockk<DeviceInfoProvider> {
             every { getDeviceSpec() } returns spec
             every { getScreenInfo() } returns screen
+            every { getNetworkInfo() } returns networkInfo
         }
 
         val viewModel = DeviceInfoViewModel(provider, dispatcher)
@@ -54,6 +56,7 @@ class DeviceInfoViewModelTest {
         assertFalse(state.isLoading)
         assertEquals(spec, state.deviceSpec)
         assertEquals(screen, state.screenInfo)
+        assertEquals(networkInfo, state.networkInfo)
     }
 
     @Test

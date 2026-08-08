@@ -50,12 +50,8 @@ fun QrGenerateScreen() {
     CommonContainer(
         title = "QR 생성",
         snackbarHostState = snackbarHostState,
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .padding(padding)
-                .padding(16.dp)
-        ) {
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },

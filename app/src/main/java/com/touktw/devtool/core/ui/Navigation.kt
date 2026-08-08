@@ -15,7 +15,6 @@ import com.touktw.devtool.feature.encoding.EncodingDetailScreen
 import com.touktw.devtool.feature.encoding.EncodingListScreen
 import com.touktw.devtool.feature.encoding.EncodingToolId
 import com.touktw.devtool.feature.home.HomeScreen
-import com.touktw.devtool.feature.network.NetworkStatusScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
 import com.touktw.devtool.feature.quicklaunch.AddQuickLaunchScreen
@@ -40,8 +39,6 @@ data object InstalledAppsKey : NavKey
 @Serializable
 data class AppDetailKey(val packageName: String) : NavKey
 
-@Serializable
-data object NetworkStatusKey : NavKey
 
 @Serializable
 data object QrGenerateKey : NavKey
@@ -86,7 +83,6 @@ fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
             entry<AppDetailKey> { key ->
                 AppDetailScreen(key.packageName)
             }
-            entry<NetworkStatusKey> { NetworkStatusScreen() }
             entry<QrGenerateKey> { QrGenerateScreen() }
             entry<QrScanKey> { QrScanScreen() }
             entry<DevOptionsKey> { DevOptionsScreen() }

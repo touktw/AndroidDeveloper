@@ -1,14 +1,18 @@
 package com.touktw.devtool.ui.components
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import com.touktw.devtool.architecture.BaseViewModel
 import com.touktw.devtool.support.CommonEvent
 import com.touktw.devtool.support.Event
@@ -20,9 +24,12 @@ import timber.log.Timber
 fun CommonContainer(
     title: String = "",
     viewModel: BaseViewModel? = null,
+    isRefreshing: Boolean = false,
+    useRefresh: Boolean = false,
+    onRefresh: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onEvent: (Event) -> Unit = {},
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable () -> Unit,
 ) {
     viewModel?.let { viewModel ->
         OnEvent(viewModel.event) { event ->
@@ -39,10 +46,30 @@ fun CommonContainer(
         }
     }
 
+
+
     Scaffold(
         topBar = { TopAppBar(title = { Text(title) }) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        content(padding)
+        if (useRefresh) {
+            PullToRefreshBox(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+            ) {
+                content()
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                content()
+            }
+        }
     }
 }

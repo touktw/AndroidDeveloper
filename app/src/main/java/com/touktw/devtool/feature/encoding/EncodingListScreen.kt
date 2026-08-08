@@ -1,7 +1,6 @@
 package com.touktw.devtool.feature.encoding
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,8 +26,8 @@ enum class EncodingToolId(val title: String) {
 fun EncodingListScreen(onToolClick: (EncodingToolId) -> Unit) {
     CommonContainer(
         title = "인코딩/변환 도구",
-    ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding)) {
+    ) {
+        LazyColumn {
             items(EncodingToolId.entries.toList()) { tool ->
                 ListItem(
                     headlineContent = { Text(tool.title) },

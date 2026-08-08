@@ -44,8 +44,8 @@ fun AddQuickLaunchScreen(viewModel: AddQuickLaunchViewModel = koinViewModel()) {
     CommonContainer(
         title = "빠른 실행 추가",
         viewModel = viewModel,
-    ) { padding ->
-        Column(modifier = Modifier.padding(padding).imePadding()) {
+    ) {
+        Column(modifier = Modifier.imePadding()) {
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = viewModel::onSearchQueryChange,

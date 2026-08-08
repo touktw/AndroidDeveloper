@@ -28,20 +28,17 @@ fun AppDetailScreen(
     CommonContainer(
         viewModel = viewModel,
         title = current?.appName ?: "",
-    ) { padding ->
+    ) {
         if (!state.isLoading && current == null) {
-            Text("앱 정보를 불러올 수 없습니다.", modifier = Modifier
-                .padding(padding)
-                .padding(16.dp))
+            Text("앱 정보를 불러올 수 없습니다.", modifier = Modifier.padding(16.dp))
             return@CommonContainer
         }
         if (current == null) {
-            CircularProgressIndicator(modifier = Modifier.padding(padding))
+            CircularProgressIndicator()
             return@CommonContainer
         }
         Column(
             modifier = Modifier
-                .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
