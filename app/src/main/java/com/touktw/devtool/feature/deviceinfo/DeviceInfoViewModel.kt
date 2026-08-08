@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -13,6 +14,7 @@ data class DeviceInfoUiState(
     val isLoading: Boolean = true,
     val deviceSpec: DeviceSpec? = null,
     val screenInfo: ScreenInfo? = null,
+    val error: String? = null,
 )
 
 class DeviceInfoViewModel(
@@ -29,14 +31,21 @@ class DeviceInfoViewModel(
 
     fun load() {
         viewModelScope.launch {
-            val (spec, screen) = withContext(ioDispatcher) {
-                provider.getDeviceSpec() to provider.getScreenInfo()
+            val result = withContext(ioDispatcher) {
+                runCatching { provider.getDeviceSpec() to provider.getScreenInfo() }
             }
-            _state.value = DeviceInfoUiState(
-                isLoading = false,
-                deviceSpec = spec,
-                screenInfo = screen,
+            result.fold(
+                onSuccess = { (spec, screen) ->
+                    _state.value = DeviceInfoUiState(isLoading = false, deviceSpec = spec, screenInfo = screen)
+                },
+                onFailure = { e ->
+                    _state.update { it.copy(isLoading = false, error = e.message ?: "기기 정보를 불러오지 못했습니다") }
+                },
             )
         }
+    }
+
+    fun consumeError() {
+        _state.update { it.copy(error = null) }
     }
 }

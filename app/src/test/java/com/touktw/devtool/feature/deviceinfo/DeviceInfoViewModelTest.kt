@@ -50,4 +50,31 @@ class DeviceInfoViewModelTest {
         assertEquals(spec, state.deviceSpec)
         assertEquals(screen, state.screenInfo)
     }
+
+    @Test
+    fun `exposes an error instead of crashing when the provider throws`() = runTest(dispatcher) {
+        val provider = mockk<DeviceInfoProvider> {
+            every { getDeviceSpec() } throws RuntimeException("boom")
+        }
+
+        val viewModel = DeviceInfoViewModel(provider, dispatcher)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.state.value
+        assertFalse(state.isLoading)
+        assertEquals("boom", state.error)
+    }
+
+    @Test
+    fun `consumeError clears the error after it has been shown`() = runTest(dispatcher) {
+        val provider = mockk<DeviceInfoProvider> {
+            every { getDeviceSpec() } throws RuntimeException("boom")
+        }
+        val viewModel = DeviceInfoViewModel(provider, dispatcher)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.consumeError()
+
+        assertEquals(null, viewModel.state.value.error)
+    }
 }
