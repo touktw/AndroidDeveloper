@@ -1,6 +1,7 @@
 *.iml
 .gradle
 .worktrees
+.claude/worktrees
 /local.properties
 local.properties
 .idea
