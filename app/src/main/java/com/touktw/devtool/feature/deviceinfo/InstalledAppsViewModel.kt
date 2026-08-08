@@ -31,7 +31,7 @@ class InstalledAppsViewModel(
             }
             result.fold(
                 onSuccess = { apps ->
-                    _state.value = InstalledAppsUiState(isLoading = false, apps = apps)
+                    _state.update { copy(isLoading = false, apps = apps) }
                 },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }

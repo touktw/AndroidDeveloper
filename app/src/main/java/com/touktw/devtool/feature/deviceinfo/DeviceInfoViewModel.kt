@@ -35,8 +35,7 @@ class DeviceInfoViewModel(
             }
             result.fold(
                 onSuccess = { (spec, screen) ->
-                    _state.value =
-                        DeviceInfoUiState(isLoading = false, deviceSpec = spec, screenInfo = screen)
+                    _state.update { copy(isLoading = false, deviceSpec = spec, screenInfo = screen) }
                 },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }

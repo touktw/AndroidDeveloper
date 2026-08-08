@@ -33,7 +33,7 @@ class AppDetailViewModel(
         viewModelScope.launch {
             val result = withContext(ioDispatcher) { runCatching { provider.getAppDetail(packageName) } }
             result.fold(
-                onSuccess = { detail -> _state.value = AppDetailUiState(isLoading = false, detail = detail) },
+                onSuccess = { detail -> _state.update { copy(isLoading = false, detail = detail) } },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }
                     CommonEvent.Error(e.message ?: "앱 정보를 불러오지 못했습니다").send()
