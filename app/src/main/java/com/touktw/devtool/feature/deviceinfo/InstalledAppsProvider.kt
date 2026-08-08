@@ -20,6 +20,7 @@ class AndroidInstalledAppsProvider(private val packageManager: PackageManager) :
                 appName = packageManager.getApplicationLabel(appInfo).toString(),
                 versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }.getOrNull(),
                 isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                icon = appInfo.loadIcon(packageManager)
             )
         }
     }
