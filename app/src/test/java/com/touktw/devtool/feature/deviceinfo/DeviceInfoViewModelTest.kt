@@ -1,9 +1,13 @@
 package com.touktw.devtool.feature.deviceinfo
 
+import com.touktw.devtool.support.CommonEvent
+import com.touktw.devtool.support.Event
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -11,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -52,29 +57,42 @@ class DeviceInfoViewModelTest {
     }
 
     @Test
-    fun `exposes an error instead of crashing when the provider throws`() = runTest(dispatcher) {
+    fun `sends an error event instead of crashing when the provider throws`() = runTest(dispatcher) {
         val provider = mockk<DeviceInfoProvider> {
             every { getDeviceSpec() } throws RuntimeException("boom")
         }
 
         val viewModel = DeviceInfoViewModel(provider, dispatcher)
+        val events = mutableListOf<Event>()
+        val collectJob = launch { viewModel.event.toList(events) }
         dispatcher.scheduler.advanceUntilIdle()
+        collectJob.cancel()
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("boom", state.error)
+        assertEquals(1, events.size)
+        assertEquals("boom", (events.single() as CommonEvent.Error).message)
     }
 
     @Test
-    fun `consumeError clears the error after it has been shown`() = runTest(dispatcher) {
+    fun `does not send an error event on success`() = runTest(dispatcher) {
         val provider = mockk<DeviceInfoProvider> {
-            every { getDeviceSpec() } throws RuntimeException("boom")
+            every { getDeviceSpec() } returns DeviceSpec(
+                model = "Pixel 8", manufacturer = "Google", osVersion = "15", apiLevel = 35,
+                cpuAbi = "arm64-v8a", totalRamBytes = 8_000_000_000, availableRamBytes = 3_000_000_000,
+                totalStorageBytes = 128_000_000_000, availableStorageBytes = 64_000_000_000,
+            )
+            every { getScreenInfo() } returns ScreenInfo(
+                widthPx = 1080, heightPx = 2400, densityDpi = 420, density = 2.625f, refreshRateHz = 120f
+            )
         }
+
         val viewModel = DeviceInfoViewModel(provider, dispatcher)
+        val events = mutableListOf<Event>()
+        val collectJob = launch { viewModel.event.toList(events) }
         dispatcher.scheduler.advanceUntilIdle()
+        collectJob.cancel()
 
-        viewModel.consumeError()
-
-        assertEquals(null, viewModel.state.value.error)
+        assertTrue(events.isEmpty())
     }
 }
