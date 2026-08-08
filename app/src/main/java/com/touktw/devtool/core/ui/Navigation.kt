@@ -11,11 +11,11 @@ import com.touktw.devtool.feature.deviceinfo.AppDetailScreen
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoScreen
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsScreen
 import com.touktw.devtool.feature.devoptions.DevOptionsScreen
-import com.touktw.devtool.feature.logcat.LogcatScreen
 import com.touktw.devtool.feature.encoding.EncodingDetailScreen
 import com.touktw.devtool.feature.encoding.EncodingListScreen
 import com.touktw.devtool.feature.encoding.EncodingToolId
 import com.touktw.devtool.feature.home.HomeScreen
+import com.touktw.devtool.feature.logcat.LogcatScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
 import com.touktw.devtool.feature.quicklaunch.AddQuickLaunchScreen

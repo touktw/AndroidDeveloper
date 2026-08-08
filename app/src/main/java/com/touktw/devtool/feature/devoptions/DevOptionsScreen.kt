@@ -1,6 +1,5 @@
 package com.touktw.devtool.feature.devoptions
 
-import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column

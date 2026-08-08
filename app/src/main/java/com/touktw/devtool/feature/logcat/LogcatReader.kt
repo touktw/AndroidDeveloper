@@ -12,11 +12,15 @@ interface LogcatReader {
 
 class AndroidLogcatReader : LogcatReader {
     override fun start(): Flow<LogLine> = flow {
-        val process = Runtime.getRuntime().exec(arrayOf("logcat", "-v", "threadtime"))
+        val process = ProcessBuilder("logcat", "-v", "threadtime")
+            .redirectErrorStream(true)
+            .start()
         // readLine()은 블로킹 호출이라 코루틴 취소만으로는 중간에 끊을 수 없다. 코루틴의
-        // Job이 끝나는 즉시(취소 포함) process.destroy()가 실행되도록 등록해두면,
-        // process.inputStream이 닫히면서 블로킹 중이던 readLine()이 IOException으로
-        // 풀려난다 - Runtime.exec 기반 블로킹 루프를 취소 가능하게 만드는 표준 패턴이다.
+        // Job이 끝나는 즉시(취소 포함) process.destroy()가 실행되도록 등록해두면, 자식
+        // 프로세스가 종료되면서 파이프의 쓰기 쪽이 닫히고 블로킹 중이던 readLine()은
+        // IOException이 아니라 EOF(null)를 반환하며 풀려난다 - 그래서 루프를 끝내는 건
+        // 아래 `?: break`이다. Runtime.exec 기반 블로킹 루프를 취소 가능하게 만드는
+        // 표준 패턴이다.
         currentCoroutineContext().job.invokeOnCompletion { process.destroy() }
 
         val bufferedReader = process.inputStream.bufferedReader()

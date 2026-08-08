@@ -68,7 +68,7 @@ fun LogcatScreen(viewModel: LogcatViewModel = koinViewModel()) {
             var levelMenuExpanded by remember { mutableStateOf(false) }
             Box(modifier = Modifier.padding(vertical = 8.dp)) {
                 CommonButton(
-                    text = "최소 레벨: ${state.minLevel}",
+                    text = "최소 레벨: ${state.minLevel.name}",
                     onClick = { levelMenuExpanded = true },
                 )
                 DropdownMenu(
@@ -87,24 +87,31 @@ fun LogcatScreen(viewModel: LogcatViewModel = koinViewModel()) {
                 }
             }
 
-            val listState = rememberLazyListState()
-            LaunchedEffect(state.displayedLines.size) {
-                if (state.displayedLines.isNotEmpty()) {
-                    listState.scrollToItem(state.displayedLines.size - 1)
-                }
-            }
+            val displayedLines = remember(state.lines, state.minLevel, state.searchQuery) { state.displayedLines }
 
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                items(state.displayedLines) { line ->
-                    Text(
-                        text = "${line.timestamp} ${line.tag}: ${line.message}",
-                        color = when (line.level) {
-                            LogLevel.FATAL, LogLevel.ERROR -> MaterialTheme.colorScheme.error
-                            LogLevel.WARN -> LogWarnColor
-                            LogLevel.INFO -> MaterialTheme.colorScheme.onSurface
-                            LogLevel.DEBUG, LogLevel.VERBOSE -> MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
+            if (!state.isStreaming && state.lines.isEmpty()) {
+                Text("스트림이 종료되었습니다. 방금 권한을 부여했다면 앱을 재시작한 뒤 다시 시도하세요.")
+                CommonButton(text = "다시 시도", onClick = viewModel::refreshPermission)
+            } else {
+                val listState = rememberLazyListState()
+                LaunchedEffect(displayedLines.size) {
+                    if (displayedLines.isNotEmpty() && !listState.canScrollForward) {
+                        listState.scrollToItem(displayedLines.size - 1)
+                    }
+                }
+
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                    items(displayedLines) { line ->
+                        Text(
+                            text = "${line.timestamp} ${line.tag}: ${line.message}",
+                            color = when (line.level) {
+                                LogLevel.FATAL, LogLevel.ERROR -> MaterialTheme.colorScheme.error
+                                LogLevel.WARN -> LogWarnColor
+                                LogLevel.INFO -> MaterialTheme.colorScheme.onSurface
+                                LogLevel.DEBUG, LogLevel.VERBOSE -> MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
                 }
             }
         }
