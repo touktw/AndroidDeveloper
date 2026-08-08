@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -41,7 +40,7 @@ class DevOptionsViewModel(
                 )
             }
             _state.update {
-                it.copy(
+                copy(
                     hasPermission = granted,
                     usbDebuggingEnabled = usbEnabled,
                     wirelessDebuggingEnabled = wirelessEnabled,
@@ -64,7 +63,7 @@ class DevOptionsViewModel(
                 repository.setUsbDebuggingEnabled(enable)
                 repository.isUsbDebuggingEnabled()
             }
-            _state.update { it.copy(usbDebuggingEnabled = reread) }
+            _state.update { copy(usbDebuggingEnabled = reread) }
         }
     }
 
@@ -77,7 +76,7 @@ class DevOptionsViewModel(
                 repository.setWirelessDebuggingEnabled(enable)
                 repository.isWirelessDebuggingEnabled()
             }
-            _state.update { it.copy(wirelessDebuggingEnabled = reread) }
+            _state.update { copy(wirelessDebuggingEnabled = reread) }
         }
     }
 }

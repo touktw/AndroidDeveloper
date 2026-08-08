@@ -7,7 +7,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -40,7 +39,7 @@ class DeviceInfoViewModel(
                         DeviceInfoUiState(isLoading = false, deviceSpec = spec, screenInfo = screen)
                 },
                 onFailure = { e ->
-                    _state.update { it.copy(isLoading = false) }
+                    _state.update { copy(isLoading = false) }
                     CommonEvent.Error(e.message ?: "기기 정보를 불러오지 못했습니다").send()
                 },
             )

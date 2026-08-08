@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.support.Event
 import com.touktw.devtool.support.MutableEventFlow
 import com.touktw.devtool.support.asEventFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 abstract class BaseViewModel : ViewModel() {
@@ -16,5 +17,9 @@ abstract class BaseViewModel : ViewModel() {
         viewModelScope.launch {
             _event.emit(event)
         }
+    }
+
+    protected fun <T> MutableStateFlow<T>.update(update: T.() -> T) {
+        update(update)
     }
 }

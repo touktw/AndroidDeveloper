@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -75,24 +74,24 @@ class AddQuickLaunchViewModel(
                     }
                     .sortedForDisplay()
             }
-            _state.update { it.copy(isLoading = false, apps = apps) }
+            _state.update { copy(isLoading = false, apps = apps) }
         }
     }
 
     fun onSearchQueryChange(query: String) {
-        _state.update { it.copy(searchQuery = query) }
+        _state.update { copy(searchQuery = query) }
     }
 
     fun onToggleExcludeSystemApps(exclude: Boolean) {
-        _state.update { it.copy(excludeSystemApps = exclude) }
+        _state.update { copy(excludeSystemApps = exclude) }
     }
 
     /** Called by the screen right after it has actually launched the app. */
     fun recordLaunch(packageName: String) {
         launchCountStore.recordLaunch(packageName)
-        _state.update { current ->
-            current.copy(
-                apps = current.apps.map {
+        _state.update {
+            copy(
+                apps = apps.map {
                     if (it.packageName == packageName) it.copy(launchCount = it.launchCount + 1) else it
                 }.sortedForDisplay()
             )
@@ -101,9 +100,9 @@ class AddQuickLaunchViewModel(
 
     fun togglePin(packageName: String) {
         val nowPinned = pinnedAppsStore.togglePin(packageName)
-        _state.update { current ->
-            current.copy(
-                apps = current.apps.map {
+        _state.update {
+            copy(
+                apps = apps.map {
                     if (it.packageName == packageName) it.copy(isPinned = nowPinned) else it
                 }.sortedForDisplay()
             )
@@ -112,9 +111,9 @@ class AddQuickLaunchViewModel(
 
     fun toggleDisableDebugOnLaunch(packageName: String) {
         val nowEnabled = debugOffOnLaunchStore.toggle(packageName)
-        _state.update { current ->
-            current.copy(
-                apps = current.apps.map {
+        _state.update {
+            copy(
+                apps = apps.map {
                     if (it.packageName == packageName) it.copy(disableDebugOnLaunch = nowEnabled) else it
                 }
             )

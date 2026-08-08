@@ -10,7 +10,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -57,7 +56,7 @@ class QuickLaunchViewModel(
                     }
                     .sortedForDisplay()
             }
-            _state.update { it.copy(isLoading = false, apps = apps) }
+            _state.update { copy(isLoading = false, apps = apps) }
         }
     }
 
@@ -68,9 +67,9 @@ class QuickLaunchViewModel(
 
     fun toggleDisableDebugOnLaunch(packageName: String) {
         val nowEnabled = debugOffOnLaunchStore.toggle(packageName)
-        _state.update { current ->
-            current.copy(
-                apps = current.apps.map {
+        _state.update {
+            copy(
+                apps = apps.map {
                     if (it.packageName == packageName) it.copy(disableDebugOnLaunch = nowEnabled) else it
                 }
             )

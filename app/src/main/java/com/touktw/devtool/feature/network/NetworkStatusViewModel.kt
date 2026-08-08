@@ -8,7 +8,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -35,7 +34,7 @@ class NetworkStatusViewModel(
             result.fold(
                 onSuccess = { status ->
                     _state.update {
-                        it.copy(
+                        copy(
                             isLoading = false,
                             status = status,
                         )
@@ -43,7 +42,7 @@ class NetworkStatusViewModel(
                 },
                 onFailure = { e ->
                     // Keep the previously loaded status on a failed refresh instead of wiping it out.
-                    _state.update { it.copy(isLoading = false) }
+                    _state.update { copy(isLoading = false) }
                     CommonEvent.Error(e.message ?: "네트워크 상태를 불러오지 못했습니다").send()
                 },
             )
