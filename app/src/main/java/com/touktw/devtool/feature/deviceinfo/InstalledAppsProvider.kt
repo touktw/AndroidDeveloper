@@ -10,7 +10,10 @@ interface InstalledAppsProvider {
     fun getAppDetail(packageName: String): AppDetail
 }
 
-class AndroidInstalledAppsProvider(private val packageManager: PackageManager) : InstalledAppsProvider {
+class AndroidInstalledAppsProvider(
+    private val packageManager: PackageManager,
+    private val sdkInt: Int = Build.VERSION.SDK_INT,
+) : InstalledAppsProvider {
 
     @Suppress("DEPRECATION")
     override fun listInstalledApps(): List<InstalledAppSummary> {
@@ -28,7 +31,7 @@ class AndroidInstalledAppsProvider(private val packageManager: PackageManager) :
     @Suppress("DEPRECATION")
     override fun getAppDetail(packageName: String): AppDetail {
         val permissionsFlags = PackageManager.GET_PERMISSIONS
-        val signatureFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val signatureFlags = if (sdkInt >= Build.VERSION_CODES.P) {
             PackageManager.GET_SIGNING_CERTIFICATES
         } else {
             PackageManager.GET_SIGNATURES
@@ -36,7 +39,7 @@ class AndroidInstalledAppsProvider(private val packageManager: PackageManager) :
         val packageInfo = packageManager.getPackageInfo(packageName, permissionsFlags or signatureFlags)
         val appInfo = packageInfo.applicationInfo!!
 
-        val signatureBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val signatureBytes = if (sdkInt >= Build.VERSION_CODES.P) {
             packageInfo.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
         } else {
             packageInfo.signatures?.firstOrNull()?.toByteArray()
@@ -45,7 +48,7 @@ class AndroidInstalledAppsProvider(private val packageManager: PackageManager) :
             MessageDigest.getInstance("SHA-256").digest(it).joinToString(":") { b -> "%02X".format(b) }
         }
 
-        val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val versionCode = if (sdkInt >= Build.VERSION_CODES.P) {
             packageInfo.longVersionCode
         } else {
             packageInfo.versionCode.toLong()
