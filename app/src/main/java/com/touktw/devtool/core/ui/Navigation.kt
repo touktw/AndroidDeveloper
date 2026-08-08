@@ -59,8 +59,8 @@ data object QuickLaunchKey : NavKey
 data object AddQuickLaunchKey : NavKey
 
 @Composable
-fun DevToolNavDisplay() {
-    val backStack = rememberNavBackStack(HomeKey)
+fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
+    val backStack = rememberNavBackStack(startDestination)
 
     NavDisplay(
         backStack = backStack,
