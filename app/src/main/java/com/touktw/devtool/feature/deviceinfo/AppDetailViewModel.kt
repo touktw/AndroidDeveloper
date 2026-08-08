@@ -32,11 +32,10 @@ class AppDetailViewModel(
 
     fun load() {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) {
+            withContext(ioDispatcher) {
                 runCatching { provider.getAppDetail(packageName) }
                     .logOnFailure("Failed to load app detail for $packageName")
-            }
-            result.fold(
+            }.fold(
                 onSuccess = { detail -> _state.update { copy(isLoading = false, detail = detail) } },
                 onFailure = { e ->
                     _state.update { copy(isLoading = false) }

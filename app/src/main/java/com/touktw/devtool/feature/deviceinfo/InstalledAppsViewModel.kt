@@ -27,11 +27,10 @@ class InstalledAppsViewModel(
 
     init {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) {
+            withContext(ioDispatcher) {
                 runCatching { provider.listInstalledApps().sortedBy { it.appName.lowercase() } }
                     .logOnFailure("Failed to load installed apps")
-            }
-            result.fold(
+            }.fold(
                 onSuccess = { apps ->
                     _state.update { copy(isLoading = false, apps = apps) }
                 },

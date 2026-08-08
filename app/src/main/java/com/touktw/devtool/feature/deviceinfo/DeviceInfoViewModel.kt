@@ -34,7 +34,7 @@ class DeviceInfoViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { copy(isLoading = true) }
-            val result = withContext(ioDispatcher) {
+            withContext(ioDispatcher) {
                 runCatching {
                     Triple(
                         provider.getDeviceSpec(),
@@ -42,8 +42,7 @@ class DeviceInfoViewModel(
                         provider.getNetworkInfo(),
                     )
                 }.logOnFailure("Failed to load device info")
-            }
-            result.fold(
+            }.fold(
                 onSuccess = { (spec, screen, network) ->
                     _state.update {
                         copy(
