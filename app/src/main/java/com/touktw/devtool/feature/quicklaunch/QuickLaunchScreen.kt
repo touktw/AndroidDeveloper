@@ -11,12 +11,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -84,10 +84,20 @@ fun QuickLaunchScreen(viewModel: QuickLaunchViewModel = koinViewModel()) {
                             )
                         },
                         trailingContent = {
+                            // material-icons-core's Outlined.Star has the exact same path data
+                            // as Filled.Star (a genuinely hollow star icon only exists in
+                            // material-icons-extended), so the two were visually identical.
+                            // Same glyph, different tint instead of pulling in the extended
+                            // icon set just for one icon.
                             IconButton(onClick = { viewModel.togglePin(app.packageName) }) {
                                 Icon(
-                                    imageVector = if (app.isPinned) Icons.Filled.Star else Icons.Outlined.Star,
+                                    imageVector = Icons.Filled.Star,
                                     contentDescription = if (app.isPinned) "고정 해제" else "상단 고정",
+                                    tint = if (app.isPinned) {
+                                        Color(0xFFFFC107)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                 )
                             }
                         },
