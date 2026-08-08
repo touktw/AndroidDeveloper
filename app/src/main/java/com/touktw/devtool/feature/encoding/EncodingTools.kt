@@ -40,7 +40,7 @@ object EncodingTools {
             val hi = Character.digit(input[i * 2], 16)
             val lo = Character.digit(input[i * 2 + 1], 16)
             // Character.digit returns -1 for non-hex characters instead of throwing.
-            require(hi != -1 && lo != -1) { "Invalid hex character at position ${i * 2}" }
+            require(hi != -1 && lo != -1) { "Invalid hex character at position ${if (hi == -1) i * 2 else i * 2 + 1}" }
             ((hi shl 4) + lo).toByte()
         }
         String(bytes, Charsets.UTF_8)

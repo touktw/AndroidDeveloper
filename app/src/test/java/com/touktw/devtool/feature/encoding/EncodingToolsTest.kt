@@ -46,6 +46,17 @@ class EncodingToolsTest {
     }
 
     @Test
+    fun `hex decode error message reports the actual invalid character position`() {
+        // Regression test: the position must point at whichever nibble is actually
+        // invalid, not always the high nibble of the pair.
+        val highNibbleInvalid = EncodingTools.hexDecode("z0").exceptionOrNull()
+        assertEquals("Invalid hex character at position 0", highNibbleInvalid?.message)
+
+        val lowNibbleInvalid = EncodingTools.hexDecode("Az").exceptionOrNull()
+        assertEquals("Invalid hex character at position 1", lowNibbleInvalid?.message)
+    }
+
+    @Test
     fun `json pretty print formats compact object`() {
         val result = EncodingTools.jsonPrettyPrint("""{"a":1,"b":[1,2]}""").getOrThrow()
         assertTrue(result.contains("\n"))
