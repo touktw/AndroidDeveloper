@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import com.touktw.devtool.core.util.logOnFailure
+import timber.log.Timber
 
 fun Context.launchApp(packageName: String) {
     val packageManager = packageManager
     runCatching {
         packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity)
-    }
+    }.logOnFailure("Failed to launch app: $packageName")
 }
 
 fun PackageManager.getApplicationInfo(packageName: String): ApplicationInfo? {
@@ -23,7 +25,8 @@ fun PackageManager.getApplicationInfo(packageName: String): ApplicationInfo? {
             getApplicationInfo(packageName, 0)
         }
 
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to get ApplicationInfo: $packageName")
         null
     }
 }

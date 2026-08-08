@@ -2,6 +2,7 @@ package com.touktw.devtool.feature.deviceinfo
 
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.core.util.logOnFailure
 import com.touktw.devtool.support.CommonEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,10 @@ class AppDetailViewModel(
 
     fun load() {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) { runCatching { provider.getAppDetail(packageName) } }
+            val result = withContext(ioDispatcher) {
+                runCatching { provider.getAppDetail(packageName) }
+                    .logOnFailure("Failed to load app detail for $packageName")
+            }
             result.fold(
                 onSuccess = { detail -> _state.update { copy(isLoading = false, detail = detail) } },
                 onFailure = { e ->

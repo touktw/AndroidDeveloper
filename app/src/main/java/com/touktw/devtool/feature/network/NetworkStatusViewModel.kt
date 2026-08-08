@@ -2,6 +2,7 @@ package com.touktw.devtool.feature.network
 
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.core.util.logOnFailure
 import com.touktw.devtool.support.CommonEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +31,9 @@ class NetworkStatusViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            val result = withContext(ioDispatcher) { runCatching { provider.getStatus() } }
+            val result = withContext(ioDispatcher) {
+                runCatching { provider.getStatus() }.logOnFailure("Failed to load network status")
+            }
             result.fold(
                 onSuccess = { status ->
                     _state.update {

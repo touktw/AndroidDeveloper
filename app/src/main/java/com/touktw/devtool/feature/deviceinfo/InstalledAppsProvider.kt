@@ -3,6 +3,7 @@ package com.touktw.devtool.feature.deviceinfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import com.touktw.devtool.core.util.logOnFailure
 import com.touktw.devtool.support.getApplicationInfo
 import java.security.MessageDigest
 
@@ -23,7 +24,9 @@ class AndroidInstalledAppsProvider(
             InstalledAppSummary(
                 packageName = appInfo.packageName,
                 appName = packageManager.getApplicationLabel(appInfo).toString(),
-                versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }.getOrNull(),
+                versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }
+                    .logOnFailure("Failed to read versionName for ${appInfo.packageName}")
+                    .getOrNull(),
                 isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                 icon = appInfo.loadIcon(packageManager)
             )
@@ -35,7 +38,9 @@ class AndroidInstalledAppsProvider(
             InstalledAppSummary(
                 packageName = appInfo.packageName,
                 appName = packageManager.getApplicationLabel(appInfo).toString(),
-                versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }.getOrNull(),
+                versionName = runCatching { packageManager.getPackageInfo(appInfo.packageName, 0).versionName }
+                    .logOnFailure("Failed to read versionName for ${appInfo.packageName}")
+                    .getOrNull(),
                 isSystemApp = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                 icon = appInfo.loadIcon(packageManager)
             )

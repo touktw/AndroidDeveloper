@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.touktw.devtool.core.util.logOnFailure
 import com.touktw.devtool.ui.components.CommonButton
 import com.touktw.devtool.ui.components.CommonContainer
 import kotlinx.coroutines.launch
@@ -36,7 +37,9 @@ fun QrGenerateScreen() {
     fun createQr() {
         scope.launch {
             enabled = false
-            bitmap = runCatching { QrCodeGenerator.generate(text) }.getOrNull()
+            bitmap = runCatching { QrCodeGenerator.generate(text) }
+                .logOnFailure("Failed to generate QR code for input of length ${text.length}")
+                .getOrNull()
             if (bitmap == null) {
                 snackbarHostState.showSnackbar("QR 생성에 실패했습니다.")
             }

@@ -2,6 +2,7 @@ package com.touktw.devtool.feature.deviceinfo
 
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.core.util.logOnFailure
 import com.touktw.devtool.support.CommonEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ class InstalledAppsViewModel(
         viewModelScope.launch {
             val result = withContext(ioDispatcher) {
                 runCatching { provider.listInstalledApps().sortedBy { it.appName.lowercase() } }
+                    .logOnFailure("Failed to load installed apps")
             }
             result.fold(
                 onSuccess = { apps ->

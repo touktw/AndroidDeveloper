@@ -3,6 +3,7 @@ package com.touktw.devtool.feature.devoptions
 import android.content.ContentResolver
 import android.os.Build
 import android.provider.Settings
+import com.touktw.devtool.core.util.logOnFailure
 
 private const val WIRELESS_DEBUGGING_KEY = "adb_wifi_enabled"
 
@@ -24,7 +25,7 @@ class AndroidAdbSettingsRepository(private val contentResolver: ContentResolver)
     override fun setUsbDebuggingEnabled(enabled: Boolean): Boolean {
         val result = runCatching {
             Settings.Global.putInt(contentResolver, Settings.Global.ADB_ENABLED, if (enabled) 1 else 0)
-        }
+        }.logOnFailure("Failed to set USB debugging enabled=$enabled")
         return result.getOrDefault(false)
     }
 
@@ -38,7 +39,7 @@ class AndroidAdbSettingsRepository(private val contentResolver: ContentResolver)
     override fun setWirelessDebuggingEnabled(enabled: Boolean): Boolean {
         val result = runCatching {
             Settings.Global.putInt(contentResolver, WIRELESS_DEBUGGING_KEY, if (enabled) 1 else 0)
-        }
+        }.logOnFailure("Failed to set wireless debugging enabled=$enabled")
         return result.getOrDefault(false)
     }
 }

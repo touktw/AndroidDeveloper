@@ -2,6 +2,7 @@ package com.touktw.devtool.feature.deviceinfo
 
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.core.util.logOnFailure
 import com.touktw.devtool.support.CommonEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ class DeviceInfoViewModel(
         viewModelScope.launch {
             val result = withContext(ioDispatcher) {
                 runCatching { provider.getDeviceSpec() to provider.getScreenInfo() }
+                    .logOnFailure("Failed to load device info")
             }
             result.fold(
                 onSuccess = { (spec, screen) ->
