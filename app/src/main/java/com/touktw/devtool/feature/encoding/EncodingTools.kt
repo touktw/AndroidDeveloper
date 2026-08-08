@@ -37,7 +37,11 @@ object EncodingTools {
     fun hexDecode(input: String): Result<String> = runCatching {
         require(input.length % 2 == 0) { "Hex string must have an even length" }
         val bytes = ByteArray(input.length / 2) { i ->
-            ((Character.digit(input[i * 2], 16) shl 4) + Character.digit(input[i * 2 + 1], 16)).toByte()
+            val hi = Character.digit(input[i * 2], 16)
+            val lo = Character.digit(input[i * 2 + 1], 16)
+            // Character.digit returns -1 for non-hex characters instead of throwing.
+            require(hi != -1 && lo != -1) { "Invalid hex character at position ${i * 2}" }
+            ((hi shl 4) + lo).toByte()
         }
         String(bytes, Charsets.UTF_8)
     }

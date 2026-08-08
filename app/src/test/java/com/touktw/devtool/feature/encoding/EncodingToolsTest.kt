@@ -39,6 +39,13 @@ class EncodingToolsTest {
     }
 
     @Test
+    fun `hex decode rejects non-hex characters instead of silently corrupting output`() {
+        // Character.digit() returns -1 for invalid characters rather than throwing;
+        // hexDecode must check for that instead of feeding -1 into the byte math.
+        assertTrue(EncodingTools.hexDecode("zz").isFailure)
+    }
+
+    @Test
     fun `json pretty print formats compact object`() {
         val result = EncodingTools.jsonPrettyPrint("""{"a":1,"b":[1,2]}""").getOrThrow()
         assertTrue(result.contains("\n"))
