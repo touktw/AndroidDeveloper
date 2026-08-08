@@ -82,6 +82,7 @@ dependencies {
     implementation(libs.koin.androidx.compose)
 
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil)
 
     implementation(libs.zxing.core)
     implementation(libs.androidx.camera.core)
