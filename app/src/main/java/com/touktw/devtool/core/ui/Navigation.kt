@@ -18,6 +18,7 @@ import com.touktw.devtool.feature.home.HomeScreen
 import com.touktw.devtool.feature.network.NetworkStatusScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
+import com.touktw.devtool.feature.quicklaunch.QuickLaunchScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -49,6 +50,9 @@ data object QrScanKey : NavKey
 
 @Serializable
 data object DevOptionsKey : NavKey
+
+@Serializable
+data object QuickLaunchKey : NavKey
 
 @Composable
 fun DevToolNavDisplay() {
@@ -82,6 +86,7 @@ fun DevToolNavDisplay() {
             entry<QrGenerateKey> { QrGenerateScreen() }
             entry<QrScanKey> { QrScanScreen() }
             entry<DevOptionsKey> { DevOptionsScreen() }
+            entry<QuickLaunchKey> { QuickLaunchScreen() }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
         }

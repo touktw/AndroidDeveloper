@@ -15,6 +15,11 @@ import com.touktw.devtool.feature.home.HomeToolOrderStore
 import com.touktw.devtool.feature.network.AndroidNetworkStatusProvider
 import com.touktw.devtool.feature.network.NetworkStatusProvider
 import com.touktw.devtool.feature.network.NetworkStatusViewModel
+import com.touktw.devtool.feature.quicklaunch.AndroidQuickLaunchAppFilter
+import com.touktw.devtool.feature.quicklaunch.AppLaunchCountStore
+import com.touktw.devtool.feature.quicklaunch.PinnedAppsStore
+import com.touktw.devtool.feature.quicklaunch.QuickLaunchAppFilter
+import com.touktw.devtool.feature.quicklaunch.QuickLaunchViewModel
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -40,4 +45,8 @@ val appModule = module {
     }
     viewModel { NetworkStatusViewModel(get()) }
     single { HomeToolOrderStore(androidContext()) }
+    single<QuickLaunchAppFilter> { AndroidQuickLaunchAppFilter(androidContext().packageManager) }
+    single { AppLaunchCountStore(androidContext()) }
+    single { PinnedAppsStore(androidContext()) }
+    viewModel { QuickLaunchViewModel(get(), get(), get(), get()) }
 }

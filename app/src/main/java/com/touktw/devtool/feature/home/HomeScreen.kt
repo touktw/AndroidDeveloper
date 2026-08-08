@@ -38,6 +38,7 @@ import com.touktw.devtool.core.ui.InstalledAppsKey
 import com.touktw.devtool.core.ui.NetworkStatusKey
 import com.touktw.devtool.core.ui.QrGenerateKey
 import com.touktw.devtool.core.ui.QrScanKey
+import com.touktw.devtool.core.ui.QuickLaunchKey
 import org.koin.compose.koinInject
 
 data class HomeTool(val id: String, val title: String, val key: NavKey)
@@ -50,6 +51,7 @@ private val defaultHomeTools = listOf(
     HomeTool("qr_generate", "QR 생성", QrGenerateKey),
     HomeTool("qr_scan", "QR 스캔", QrScanKey),
     HomeTool("dev_options", "개발자 옵션", DevOptionsKey),
+    HomeTool("quick_launch", "빠른 실행", QuickLaunchKey),
 )
 
 private fun orderedTools(savedIds: List<String>?): List<HomeTool> {
