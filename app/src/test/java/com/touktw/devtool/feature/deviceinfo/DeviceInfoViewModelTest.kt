@@ -103,6 +103,7 @@ class DeviceInfoViewModelTest {
             every { getScreenInfo() } returns ScreenInfo(
                 widthPx = 1080, heightPx = 2400, densityDpi = 420, density = 2.625f, refreshRateHz = 120f
             )
+            every { getNetworkInfo() } returns NetworkInfo()
         }
 
         val viewModel = DeviceInfoViewModel(provider, dispatcher)
