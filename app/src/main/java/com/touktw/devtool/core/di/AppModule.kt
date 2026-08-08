@@ -1,6 +1,8 @@
 package com.touktw.devtool.core.di
 
 import android.net.ConnectivityManager
+import com.touktw.devtool.core.theme.ThemeController
+import com.touktw.devtool.core.theme.ThemePreferenceStore
 import com.touktw.devtool.feature.deviceinfo.AndroidDeviceInfoProvider
 import com.touktw.devtool.feature.deviceinfo.AndroidInstalledAppsProvider
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoProvider
@@ -28,6 +30,8 @@ import org.koin.dsl.module
 
 val appModule = module {
     // Each feature task appends its own bindings here.
+    single { ThemePreferenceStore(androidContext()) }
+    single { ThemeController(get()) }
     single<AdbSettingsRepository> { AndroidAdbSettingsRepository(androidApplication().contentResolver) }
     viewModel {
         DevOptionsViewModel(

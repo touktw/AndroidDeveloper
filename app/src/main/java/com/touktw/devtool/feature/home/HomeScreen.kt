@@ -11,13 +11,21 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +40,9 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.navigation3.runtime.NavKey
+import com.touktw.devtool.core.theme.ThemeController
+import com.touktw.devtool.core.theme.ThemeMode
+import com.touktw.devtool.core.theme.label
 import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.DevOptionsKey
 import com.touktw.devtool.core.ui.InstalledAppsKey
@@ -85,14 +96,45 @@ private fun LazyGridState.indexAtPosition(position: Offset): Int? =
 fun HomeScreen(
     onToolClick: (NavKey) -> Unit,
     orderStore: HomeToolOrderStore = koinInject(),
+    themeController: ThemeController = koinInject(),
 ) {
     var tools by remember { mutableStateOf(orderedTools(orderStore.loadOrder())) }
     val gridState = rememberLazyGridState()
     var draggedIndex by remember { mutableStateOf<Int?>(null) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var themeMenuExpanded by remember { mutableStateOf(false) }
+    val themeMode by themeController.themeMode.collectAsState()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Android Developer") }) }
+        topBar = {
+            TopAppBar(
+                title = { Text("Android Developer") },
+                actions = {
+                    IconButton(onClick = { themeMenuExpanded = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "테마 설정")
+                    }
+                    DropdownMenu(
+                        expanded = themeMenuExpanded,
+                        onDismissRequest = { themeMenuExpanded = false }
+                    ) {
+                        ThemeMode.entries.forEach { mode ->
+                            DropdownMenuItem(
+                                text = { Text(mode.label) },
+                                leadingIcon = {
+                                    if (mode == themeMode) {
+                                        Icon(Icons.Filled.Check, contentDescription = null)
+                                    }
+                                },
+                                onClick = {
+                                    themeController.setThemeMode(mode)
+                                    themeMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            )
+        }
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
