@@ -2,7 +2,7 @@ package com.touktw.devtool.feature.deviceinfo
 
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.architecture.BaseViewModel
-import com.touktw.devtool.support.Event
+import com.touktw.devtool.support.CommonEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +20,7 @@ data class InstalledAppsUiState(
 class InstalledAppsViewModel(
     private val provider: InstalledAppsProvider,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : BaseViewModel<Event>() {
+) : BaseViewModel() {
 
     private val _state = MutableStateFlow(InstalledAppsUiState())
     val state: StateFlow<InstalledAppsUiState> = _state.asStateFlow()
@@ -36,7 +36,7 @@ class InstalledAppsViewModel(
                 },
                 onFailure = { e ->
                     _state.update { it.copy(isLoading = false) }
-                    Event.Error(e.message ?: "설치된 앱 목록을 불러오지 못했습니다").send()
+                    CommonEvent.Error(e.message ?: "설치된 앱 목록을 불러오지 못했습니다").send()
                 },
             )
         }

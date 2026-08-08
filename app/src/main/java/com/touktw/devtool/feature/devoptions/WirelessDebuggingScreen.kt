@@ -1,6 +1,5 @@
 package com.touktw.devtool.feature.devoptions
 
-import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,14 +11,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-private const val TAG = "DevOptionsDebug"
-
 @Composable
 fun WirelessDebuggingScreen(
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
 ) {
-    Log.d(TAG, "WirelessDebuggingScreen recomposed with enabled=$enabled")
     Column(modifier = Modifier.padding(16.dp)) {
         Text("무선 디버깅")
         Row(
@@ -30,7 +26,6 @@ fun WirelessDebuggingScreen(
             Switch(
                 checked = enabled,
                 onCheckedChange = {
-                    Log.d(TAG, "Wireless switch onCheckedChange fired with $it")
                     onToggle(it)
                 }
             )

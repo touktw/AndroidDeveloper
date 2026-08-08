@@ -6,11 +6,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.touktw.devtool.ui.components.CommonContainer
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -26,8 +25,8 @@ enum class EncodingToolId(val title: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EncodingListScreen(onToolClick: (EncodingToolId) -> Unit) {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("인코딩/변환 도구") }) }
+    CommonContainer(
+        title = "인코딩/변환 도구",
     ) { padding ->
         LazyColumn(modifier = Modifier.padding(padding)) {
             items(EncodingToolId.entries.toList()) { tool ->

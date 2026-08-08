@@ -46,7 +46,7 @@ class QuickLaunchViewModel(
     private val adbSettingsRepository: AdbSettingsRepository,
     private val hasAdbPermission: () -> Boolean,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : BaseViewModel<Event>() {
+) : BaseViewModel() {
 
     private val _state = MutableStateFlow(QuickLaunchUiState())
     val state: StateFlow<QuickLaunchUiState> = _state.asStateFlow()

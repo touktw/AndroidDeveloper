@@ -31,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,8 +42,8 @@ import androidx.navigation3.runtime.NavKey
 import com.touktw.devtool.core.theme.ThemeController
 import com.touktw.devtool.core.theme.ThemeMode
 import com.touktw.devtool.core.theme.label
-import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.DevOptionsKey
+import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.InstalledAppsKey
 import com.touktw.devtool.core.ui.NetworkStatusKey
 import com.touktw.devtool.core.ui.QrGenerateKey
@@ -139,7 +138,9 @@ fun HomeScreen(
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = gridState,
-            modifier = Modifier.fillMaxSize().padding(padding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
         ) {
             itemsIndexed(tools, key = { _, tool -> tool.id }) { index, tool ->
                 val s = CardDefaults.shape
@@ -182,8 +183,10 @@ fun HomeScreen(
                                         dragOffset += change.positionChange()
                                         change.consume()
                                         val currentIndex = draggedIndex ?: return@drag
-                                        val originCenter = gridState.itemCenterOrNull(currentIndex) ?: return@drag
-                                        val targetIndex = gridState.indexAtPosition(originCenter + dragOffset)
+                                        val originCenter =
+                                            gridState.itemCenterOrNull(currentIndex) ?: return@drag
+                                        val targetIndex =
+                                            gridState.indexAtPosition(originCenter + dragOffset)
                                         if (targetIndex != null && targetIndex != currentIndex) {
                                             tools = tools.toMutableList().apply {
                                                 add(targetIndex, removeAt(currentIndex))

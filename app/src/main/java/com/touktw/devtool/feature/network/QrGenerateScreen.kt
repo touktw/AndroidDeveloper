@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +20,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.touktw.devtool.ui.components.CommonButton
+import com.touktw.devtool.ui.components.CommonContainer
 import kotlinx.coroutines.launch
 
 @Preview
@@ -46,9 +44,9 @@ fun QrGenerateScreen() {
         }
     }
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("QR 생성") }) },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+    CommonContainer(
+        title = "QR 생성",
+        snackbarHostState = snackbarHostState,
     ) { padding ->
         Column(
             modifier = Modifier

@@ -20,9 +20,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,10 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import coil3.compose.rememberAsyncImagePainter
 import com.touktw.devtool.support.launchApp
+import com.touktw.devtool.ui.components.CommonContainer
 import com.touktw.devtool.ui.components.CommonLoading
 import org.koin.androidx.compose.koinViewModel
 
@@ -43,8 +41,9 @@ fun QuickLaunchScreen(viewModel: QuickLaunchViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("빠른 실행") }) }
+    CommonContainer(
+        title = "빠른 실행",
+        viewModel = viewModel,
     ) { padding ->
         Column(modifier = Modifier.padding(padding).imePadding()) {
             OutlinedTextField(

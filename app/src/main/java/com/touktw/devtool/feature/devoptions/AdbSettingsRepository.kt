@@ -3,10 +3,8 @@ package com.touktw.devtool.feature.devoptions
 import android.content.ContentResolver
 import android.os.Build
 import android.provider.Settings
-import android.util.Log
 
 private const val WIRELESS_DEBUGGING_KEY = "adb_wifi_enabled"
-private const val TAG = "DevOptionsDebug"
 
 interface AdbSettingsRepository {
     fun isUsbDebuggingEnabled(): Boolean
@@ -20,7 +18,6 @@ class AndroidAdbSettingsRepository(private val contentResolver: ContentResolver)
 
     override fun isUsbDebuggingEnabled(): Boolean {
         val raw = Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0)
-        Log.d(TAG, "isUsbDebuggingEnabled(): Settings.Global.getInt(ADB_ENABLED) = $raw")
         return raw == 1
     }
 
@@ -28,7 +25,6 @@ class AndroidAdbSettingsRepository(private val contentResolver: ContentResolver)
         val result = runCatching {
             Settings.Global.putInt(contentResolver, Settings.Global.ADB_ENABLED, if (enabled) 1 else 0)
         }
-        Log.d(TAG, "setUsbDebuggingEnabled($enabled): putInt result=${result.getOrNull()} exception=${result.exceptionOrNull()}")
         return result.getOrDefault(false)
     }
 
@@ -36,7 +32,6 @@ class AndroidAdbSettingsRepository(private val contentResolver: ContentResolver)
 
     override fun isWirelessDebuggingEnabled(): Boolean {
         val raw = Settings.Global.getInt(contentResolver, WIRELESS_DEBUGGING_KEY, 0)
-        Log.d(TAG, "isWirelessDebuggingEnabled(): Settings.Global.getInt($WIRELESS_DEBUGGING_KEY) = $raw")
         return raw == 1
     }
 
@@ -44,7 +39,6 @@ class AndroidAdbSettingsRepository(private val contentResolver: ContentResolver)
         val result = runCatching {
             Settings.Global.putInt(contentResolver, WIRELESS_DEBUGGING_KEY, if (enabled) 1 else 0)
         }
-        Log.d(TAG, "setWirelessDebuggingEnabled($enabled): putInt result=${result.getOrNull()} exception=${result.exceptionOrNull()}")
         return result.getOrDefault(false)
     }
 }

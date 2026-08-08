@@ -7,11 +7,14 @@ import com.touktw.devtool.support.MutableEventFlow
 import com.touktw.devtool.support.asEventFlow
 import kotlinx.coroutines.launch
 
-abstract class BaseViewModel<E : Event> : ViewModel() {
-    private val _event = MutableEventFlow<E>()
+abstract class BaseViewModel : ViewModel() {
+    private val _event = MutableEventFlow<Event>()
     val event = _event.asEventFlow()
 
-    protected fun E.send() {
-        viewModelScope.launch { _event.emit(this@send) }
+    protected fun Event.send() {
+        val event = this
+        viewModelScope.launch {
+            _event.emit(event)
+        }
     }
 }

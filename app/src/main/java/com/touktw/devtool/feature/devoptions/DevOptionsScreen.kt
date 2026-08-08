@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -13,9 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.touktw.devtool.ui.components.CommonButton
+import com.touktw.devtool.ui.components.CommonContainer
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -34,7 +32,6 @@ fun DevOptionsScreen(viewModel: DevOptionsViewModel = koinViewModel()) {
     // re-entered. Every other screen in this app uses plain collectAsState() and
     // works correctly; matching that pattern here fixes it.
     val state by viewModel.state.collectAsState()
-    Log.d("DevOptionsDebug", "DevOptionsScreen recomposed, viewModel=$viewModel, state=$state")
     DevOptionsLayout(
         hasPermission = state.hasPermission,
         usbDebuggingEnabled = state.usbDebuggingEnabled,
@@ -59,8 +56,8 @@ private fun DevOptionsLayout(
     onClickRefresh: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("개발자 옵션") }) }
+    CommonContainer(
+        title = "개발자 옵션"
     ) { padding ->
         Column(
             modifier = Modifier

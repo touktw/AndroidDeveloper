@@ -2,7 +2,7 @@ package com.touktw.devtool.feature.network
 
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.architecture.BaseViewModel
-import com.touktw.devtool.support.Event
+import com.touktw.devtool.support.CommonEvent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +20,7 @@ data class NetworkStatusUiState(
 class NetworkStatusViewModel(
     private val provider: NetworkStatusProvider,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : BaseViewModel<Event>() {
+) : BaseViewModel() {
 
     private val _state = MutableStateFlow(NetworkStatusUiState())
     val state: StateFlow<NetworkStatusUiState> = _state.asStateFlow()
@@ -44,7 +44,7 @@ class NetworkStatusViewModel(
                 onFailure = { e ->
                     // Keep the previously loaded status on a failed refresh instead of wiping it out.
                     _state.update { it.copy(isLoading = false) }
-                    Event.Error(e.message ?: "네트워크 상태를 불러오지 못했습니다").send()
+                    CommonEvent.Error(e.message ?: "네트워크 상태를 불러오지 못했습니다").send()
                 },
             )
         }

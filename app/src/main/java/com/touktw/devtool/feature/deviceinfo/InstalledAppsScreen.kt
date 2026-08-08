@@ -18,15 +18,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,10 +30,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import coil3.compose.rememberAsyncImagePainter
-import com.touktw.devtool.support.Event
-import com.touktw.devtool.support.OnEvent
 import com.touktw.devtool.support.launchApp
 import com.touktw.devtool.support.noRippleClickableSingle
+import com.touktw.devtool.ui.components.CommonContainer
 import com.touktw.devtool.ui.components.CommonLoading
 import org.koin.androidx.compose.koinViewModel
 
@@ -50,25 +44,14 @@ fun InstalledAppsScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
 
-    OnEvent(viewModel.event) { event ->
-        when (event) {
-            is Event.Error -> {
-                event.message?.let {
-                    snackbarHostState.showSnackbar(it)
-                }
-            }
-        }
-    }
-
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("설치된 앱") }) },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    CommonContainer(
+        title = "설치된 앱",
+        viewModel = viewModel,
     ) { padding ->
         if (state.isLoading) {
             CommonLoading()
-            return@Scaffold
+            return@CommonContainer
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),

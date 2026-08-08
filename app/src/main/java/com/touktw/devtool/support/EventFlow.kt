@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
-sealed interface Event {
-    data class Error(val message: String?) : Event
+interface Event
+sealed interface CommonEvent : Event {
+    data class Error(val message: String?) : CommonEvent
 }
 
 interface EventFlow<out T : Event> : Flow<T> {
