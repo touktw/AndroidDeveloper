@@ -10,6 +10,12 @@ import com.touktw.devtool.feature.deviceinfo.DeviceInfoProvider
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoViewModel
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsProvider
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsViewModel
+import com.touktw.devtool.feature.logcat.AndroidLogcatReader
+import com.touktw.devtool.feature.logcat.LogcatPermission
+import com.touktw.devtool.feature.logcat.LogcatReader
+import com.touktw.devtool.feature.logcat.LogcatViewModel
+import com.touktw.devtool.feature.logcat.PackageNameResolver
+import com.touktw.devtool.feature.logcat.ProcCmdlinePackageNameResolver
 import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.DevOptionsViewModel
@@ -49,6 +55,15 @@ val appModule = module {
     single<InstalledAppsProvider> { AndroidInstalledAppsProvider(androidContext().packageManager) }
     viewModel { InstalledAppsViewModel(get()) }
     viewModel { (packageName: String) -> AppDetailViewModel(packageName, get()) }
+    single<LogcatReader> { AndroidLogcatReader() }
+    single<PackageNameResolver> { ProcCmdlinePackageNameResolver() }
+    viewModel {
+        LogcatViewModel(
+            reader = get(),
+            packageNameResolver = get(),
+            hasPermission = { LogcatPermission.isGranted(androidContext()) },
+        )
+    }
     single { HomeToolOrderStore(androidContext()) }
     single<QuickLaunchAppFilter> { AndroidQuickLaunchAppFilter(androidContext().packageManager) }
     single { AppLaunchCountStore(androidContext()) }
