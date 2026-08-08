@@ -31,11 +31,14 @@ class AndroidDeviceInfoProvider(private val context: Context) : DeviceInfoProvid
         )
     }
 
+    @Suppress("DEPRECATION")
     override fun getScreenInfo(): ScreenInfo {
         val metrics = context.resources.displayMetrics
         val refreshRate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             context.display.refreshRate
         } else {
+            // context.display requires API 30+; defaultDisplay is unavoidable below that,
+            // given this app's minSdk 26.
             val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             windowManager.defaultDisplay.refreshRate
         }

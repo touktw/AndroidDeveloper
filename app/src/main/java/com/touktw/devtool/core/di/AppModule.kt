@@ -23,7 +23,6 @@ import com.touktw.devtool.feature.quicklaunch.DebugOffOnLaunchStore
 import com.touktw.devtool.feature.quicklaunch.PinnedAppsStore
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchAppFilter
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchViewModel
-import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -32,12 +31,12 @@ val appModule = module {
     // Each feature task appends its own bindings here.
     single { ThemePreferenceStore(androidContext()) }
     single { ThemeController(get()) }
-    single<AdbSettingsRepository> { AndroidAdbSettingsRepository(androidApplication().contentResolver) }
+    single<AdbSettingsRepository> { AndroidAdbSettingsRepository(androidContext().contentResolver) }
     viewModel {
         DevOptionsViewModel(
             repository = get(),
             hasPermission = {
-                SecureSettingsPermission.isGranted(androidApplication())
+                SecureSettingsPermission.isGranted(androidContext())
             }
         )
     }
@@ -63,7 +62,7 @@ val appModule = module {
             debugOffOnLaunchStore = get(),
             adbSettingsRepository = get(),
             hasAdbPermission = {
-                SecureSettingsPermission.isGranted(androidApplication())
+                SecureSettingsPermission.isGranted(androidContext())
             }
         )
     }

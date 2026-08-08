@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Manifest launch theme only, shown briefly before Compose draws DevToolTheme.
+         Day/night variants exist so the launch background matches system dark mode
+         instead of always flashing light. -->
+    <style name="Theme.AndroidDeveloper" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

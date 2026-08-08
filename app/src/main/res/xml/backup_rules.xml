@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by android:fullBackupContent on API 23-30. This app only persists
+     SharedPreferences (theme, pinned apps, launch counts, tool order). -->
+<full-backup-content>
+    <include domain="sharedpref" path="." />
+</full-backup-content>
