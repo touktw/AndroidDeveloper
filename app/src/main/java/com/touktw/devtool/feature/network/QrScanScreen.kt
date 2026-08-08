@@ -10,6 +10,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -66,7 +67,7 @@ fun QrScanScreen() {
     Scaffold(
         topBar = { TopAppBar(title = { Text("QR 스캔") }) }
     ) { padding ->
-        Column(modifier = Modifier.padding(padding)) {
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             if (!hasCameraPermission) {
                 Text("카메라 권한이 필요합니다.")
                 return@Column
@@ -75,9 +76,17 @@ fun QrScanScreen() {
             scannedValue?.let { Text("스캔 결과: $it") }
 
             AndroidView(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 factory = { ctx ->
-                    val previewView = PreviewView(ctx)
+                    val previewView = PreviewView(ctx).apply {
+                        // PreviewView defaults to a SurfaceView-backed implementation
+                        // (ImplementationMode.PERFORMANCE), which renders on a separate
+                        // hardware surface that Compose can't z-order/clip against sibling
+                        // composables — the camera feed draws over the "스캔 결과" text above
+                        // it regardless of layout order. COMPATIBLE uses a TextureView, which
+                        // is a normal View and participates in ordinary drawing order.
+                        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                    }
                     val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
 
                     cameraProviderFuture.addListener({
