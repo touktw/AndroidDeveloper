@@ -5,6 +5,7 @@ import com.touktw.devtool.core.theme.ThemeController
 import com.touktw.devtool.core.theme.ThemePreferenceStore
 import com.touktw.devtool.feature.deviceinfo.AndroidDeviceInfoProvider
 import com.touktw.devtool.feature.deviceinfo.AndroidInstalledAppsProvider
+import com.touktw.devtool.feature.deviceinfo.AppDetailViewModel
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoProvider
 import com.touktw.devtool.feature.deviceinfo.DeviceInfoViewModel
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsProvider
@@ -45,6 +46,7 @@ val appModule = module {
     viewModel { DeviceInfoViewModel(get()) }
     single<InstalledAppsProvider> { AndroidInstalledAppsProvider(androidContext().packageManager) }
     viewModel { InstalledAppsViewModel(get()) }
+    viewModel { (packageName: String) -> AppDetailViewModel(packageName, get()) }
     single<NetworkStatusProvider> {
         AndroidNetworkStatusProvider(androidContext().getSystemService(ConnectivityManager::class.java))
     }
