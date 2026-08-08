@@ -49,6 +49,13 @@ fun QrScanScreen() {
 
     val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
     val scanner = remember { BarcodeScanning.getClient() }
+    // Navigation 3 (alpha) doesn't give this AndroidView a per-entry lifecycle, so
+    // LocalLifecycleOwner resolves to the hosting Activity — bindToLifecycle alone
+    // won't unbind the camera when this screen is navigated away from. Track the
+    // provider so onRelease can unbind explicitly, before the executor it depends on
+    // is shut down (otherwise a frame arriving after shutdown throws
+    // RejectedExecutionException while the camera is still bound and running).
+    val cameraProviderRef = remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
     LaunchedEffect(hasCameraPermission) {
         if (!hasCameraPermission) {
@@ -101,11 +108,13 @@ fun QrScanScreen() {
                         cameraProvider.bindToLifecycle(
                             lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis
                         )
+                        cameraProviderRef.value = cameraProvider
                     }, ContextCompat.getMainExecutor(ctx))
 
                     previewView
                 },
                 onRelease = {
+                    cameraProviderRef.value?.unbindAll()
                     analysisExecutor.shutdown()
                     scanner.close()
                 }
