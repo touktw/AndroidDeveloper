@@ -17,6 +17,7 @@ import com.touktw.devtool.feature.network.NetworkStatusProvider
 import com.touktw.devtool.feature.network.NetworkStatusViewModel
 import com.touktw.devtool.feature.quicklaunch.AndroidQuickLaunchAppFilter
 import com.touktw.devtool.feature.quicklaunch.AppLaunchCountStore
+import com.touktw.devtool.feature.quicklaunch.DebugOffOnLaunchStore
 import com.touktw.devtool.feature.quicklaunch.PinnedAppsStore
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchAppFilter
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchViewModel
@@ -48,5 +49,18 @@ val appModule = module {
     single<QuickLaunchAppFilter> { AndroidQuickLaunchAppFilter(androidContext().packageManager) }
     single { AppLaunchCountStore(androidContext()) }
     single { PinnedAppsStore(androidContext()) }
-    viewModel { QuickLaunchViewModel(get(), get(), get(), get()) }
+    single { DebugOffOnLaunchStore(androidContext()) }
+    viewModel {
+        QuickLaunchViewModel(
+            installedAppsProvider = get(),
+            appFilter = get(),
+            launchCountStore = get(),
+            pinnedAppsStore = get(),
+            debugOffOnLaunchStore = get(),
+            adbSettingsRepository = get(),
+            hasAdbPermission = {
+                SecureSettingsPermission.isGranted(androidApplication())
+            }
+        )
+    }
 }

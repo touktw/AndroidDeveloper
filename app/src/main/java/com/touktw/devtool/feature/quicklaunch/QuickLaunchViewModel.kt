@@ -4,6 +4,7 @@ import android.graphics.drawable.Drawable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsProvider
+import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ data class QuickLaunchApp(
     val icon: Drawable?,
     val launchCount: Int,
     val isPinned: Boolean,
+    val disableDebugOnLaunch: Boolean,
 )
 
 data class QuickLaunchUiState(
@@ -39,6 +41,9 @@ class QuickLaunchViewModel(
     private val appFilter: QuickLaunchAppFilter,
     private val launchCountStore: AppLaunchCountStore,
     private val pinnedAppsStore: PinnedAppsStore,
+    private val debugOffOnLaunchStore: DebugOffOnLaunchStore,
+    private val adbSettingsRepository: AdbSettingsRepository,
+    private val hasAdbPermission: () -> Boolean,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
@@ -54,6 +59,7 @@ class QuickLaunchViewModel(
             val apps = withContext(ioDispatcher) {
                 val counts = launchCountStore.loadCounts()
                 val pinned = pinnedAppsStore.loadPinned()
+                val debugOff = debugOffOnLaunchStore.loadEnabled()
                 installedAppsProvider.listInstalledApps()
                     .filter { appFilter.isLaunchable(it.packageName) }
                     .map { summary ->
@@ -64,6 +70,7 @@ class QuickLaunchViewModel(
                             icon = summary.icon,
                             launchCount = counts[summary.packageName] ?: 0,
                             isPinned = summary.packageName in pinned,
+                            disableDebugOnLaunch = summary.packageName in debugOff,
                         )
                     }
                     .sortedForDisplay()
@@ -100,6 +107,38 @@ class QuickLaunchViewModel(
                     if (it.packageName == packageName) it.copy(isPinned = nowPinned) else it
                 }.sortedForDisplay()
             )
+        }
+    }
+
+    fun toggleDisableDebugOnLaunch(packageName: String) {
+        val nowEnabled = debugOffOnLaunchStore.toggle(packageName)
+        _state.update { current ->
+            current.copy(
+                apps = current.apps.map {
+                    if (it.packageName == packageName) it.copy(disableDebugOnLaunch = nowEnabled) else it
+                }
+            )
+        }
+    }
+
+    /**
+     * If [packageName] is flagged to have debugging disabled before launch (and the app has
+     * WRITE_SECURE_SETTINGS), turns USB/wireless debugging off first. Always calls [onReady]
+     * afterward — the caller performs the actual `startActivity` there, since launching needs a
+     * Context this ViewModel doesn't hold.
+     */
+    fun prepareLaunch(packageName: String, onReady: () -> Unit) {
+        val app = _state.value.apps.firstOrNull { it.packageName == packageName }
+        if (app?.disableDebugOnLaunch != true || !hasAdbPermission()) {
+            onReady()
+            return
+        }
+        viewModelScope.launch {
+            withContext(ioDispatcher) {
+                adbSettingsRepository.setUsbDebuggingEnabled(false)
+                adbSettingsRepository.setWirelessDebuggingEnabled(false)
+            }
+            onReady()
         }
     }
 

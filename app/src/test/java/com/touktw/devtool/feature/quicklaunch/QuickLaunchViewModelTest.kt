@@ -2,8 +2,10 @@ package com.touktw.devtool.feature.quicklaunch
 
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsProvider
 import com.touktw.devtool.feature.deviceinfo.InstalledAppSummary
+import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -40,6 +42,9 @@ class QuickLaunchViewModelTest {
         launchableIds: Set<String> = apps.map { it.packageName }.toSet(),
         counts: Map<String, Int> = emptyMap(),
         pinned: Set<String> = emptySet(),
+        debugOff: Set<String> = emptySet(),
+        adbSettingsRepository: AdbSettingsRepository = mockk(relaxed = true),
+        hasAdbPermission: () -> Boolean = { true },
     ): QuickLaunchViewModel {
         val installedAppsProvider = mockk<InstalledAppsProvider> {
             every { listInstalledApps() } returns apps
@@ -53,7 +58,19 @@ class QuickLaunchViewModelTest {
         val pinnedAppsStore = mockk<PinnedAppsStore>(relaxed = true) {
             every { loadPinned() } returns pinned
         }
-        return QuickLaunchViewModel(installedAppsProvider, filter, launchCountStore, pinnedAppsStore, dispatcher)
+        val debugOffOnLaunchStore = mockk<DebugOffOnLaunchStore>(relaxed = true) {
+            every { loadEnabled() } returns debugOff
+        }
+        return QuickLaunchViewModel(
+            installedAppsProvider,
+            filter,
+            launchCountStore,
+            pinnedAppsStore,
+            debugOffOnLaunchStore,
+            adbSettingsRepository,
+            hasAdbPermission,
+            dispatcher,
+        )
     }
 
     @Test
@@ -141,22 +158,22 @@ class QuickLaunchViewModelTest {
     @Test
     fun `togglePin flips pin state and re-sorts to top`() = runTest(dispatcher) {
         val apps = listOf(summary("com.a", "A"), summary("com.b", "B"))
-        val installedAppsProvider = mockk<InstalledAppsProvider> {
-            every { listInstalledApps() } returns apps
-        }
-        val filter = mockk<QuickLaunchAppFilter> {
-            every { isLaunchable(any()) } returns true
-        }
-        val launchCountStore = mockk<AppLaunchCountStore>(relaxed = true) {
-            every { loadCounts() } returns emptyMap()
-        }
-        // togglePin returns the NEW state; the store itself owns that flip-flop
-        // semantics, so the mock must return true then false across the two calls.
-        val pinnedAppsStore = mockk<PinnedAppsStore> {
+        val pinnedAppsStore = mockk<PinnedAppsStore>(relaxed = true) {
             every { loadPinned() } returns emptySet()
+            // togglePin returns the NEW state; the store owns that flip-flop semantics,
+            // so the mock must return true then false across the two calls.
             every { togglePin("com.b") } returnsMany listOf(true, false)
         }
-        val viewModel = QuickLaunchViewModel(installedAppsProvider, filter, launchCountStore, pinnedAppsStore, dispatcher)
+        val viewModel = QuickLaunchViewModel(
+            mockk<InstalledAppsProvider> { every { listInstalledApps() } returns apps },
+            mockk<QuickLaunchAppFilter> { every { isLaunchable(any()) } returns true },
+            mockk<AppLaunchCountStore>(relaxed = true) { every { loadCounts() } returns emptyMap() },
+            pinnedAppsStore,
+            mockk<DebugOffOnLaunchStore>(relaxed = true) { every { loadEnabled() } returns emptySet() },
+            mockk(relaxed = true),
+            { true },
+            dispatcher,
+        )
         dispatcher.scheduler.advanceUntilIdle()
 
         viewModel.togglePin("com.b")
@@ -166,5 +183,88 @@ class QuickLaunchViewModelTest {
 
         viewModel.togglePin("com.b")
         assertFalse(viewModel.state.value.apps.first { it.packageName == "com.b" }.isPinned)
+    }
+
+    @Test
+    fun `toggleDisableDebugOnLaunch flips the flag without changing sort order`() = runTest(dispatcher) {
+        val debugOffOnLaunchStore = mockk<DebugOffOnLaunchStore>(relaxed = true) {
+            every { loadEnabled() } returns emptySet()
+            every { toggle("com.b") } returnsMany listOf(true, false)
+        }
+        val installedAppsProvider = mockk<InstalledAppsProvider> {
+            every { listInstalledApps() } returns listOf(summary("com.a", "A"), summary("com.b", "B"))
+        }
+        val viewModel = QuickLaunchViewModel(
+            installedAppsProvider,
+            mockk<QuickLaunchAppFilter> { every { isLaunchable(any()) } returns true },
+            mockk<AppLaunchCountStore>(relaxed = true) { every { loadCounts() } returns emptyMap() },
+            mockk<PinnedAppsStore>(relaxed = true) { every { loadPinned() } returns emptySet() },
+            debugOffOnLaunchStore,
+            mockk(relaxed = true),
+            { true },
+            dispatcher,
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.toggleDisableDebugOnLaunch("com.b")
+
+        assertTrue(viewModel.state.value.apps.first { it.packageName == "com.b" }.disableDebugOnLaunch)
+        // alphabetical order preserved — this flag doesn't affect sorting
+        assertEquals(listOf("com.a", "com.b"), viewModel.state.value.displayedApps.map { it.packageName })
+    }
+
+    @Test
+    fun `prepareLaunch turns off usb and wireless debugging first when flagged and permitted`() = runTest(dispatcher) {
+        val adbSettingsRepository = mockk<AdbSettingsRepository>(relaxed = true)
+        val viewModel = buildViewModel(
+            apps = listOf(summary("com.a", "A")),
+            debugOff = setOf("com.a"),
+            adbSettingsRepository = adbSettingsRepository,
+            hasAdbPermission = { true },
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        var launched = false
+        viewModel.prepareLaunch("com.a") { launched = true }
+        dispatcher.scheduler.advanceUntilIdle()
+
+        verify { adbSettingsRepository.setUsbDebuggingEnabled(false) }
+        verify { adbSettingsRepository.setWirelessDebuggingEnabled(false) }
+        assertTrue(launched)
+    }
+
+    @Test
+    fun `prepareLaunch skips disabling debugging when the app is not flagged`() = runTest(dispatcher) {
+        val adbSettingsRepository = mockk<AdbSettingsRepository>(relaxed = true)
+        val viewModel = buildViewModel(
+            apps = listOf(summary("com.a", "A")),
+            debugOff = emptySet(),
+            adbSettingsRepository = adbSettingsRepository,
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        var launched = false
+        viewModel.prepareLaunch("com.a") { launched = true }
+
+        verify(exactly = 0) { adbSettingsRepository.setUsbDebuggingEnabled(any()) }
+        assertTrue(launched)
+    }
+
+    @Test
+    fun `prepareLaunch skips disabling debugging without WRITE_SECURE_SETTINGS permission`() = runTest(dispatcher) {
+        val adbSettingsRepository = mockk<AdbSettingsRepository>(relaxed = true)
+        val viewModel = buildViewModel(
+            apps = listOf(summary("com.a", "A")),
+            debugOff = setOf("com.a"),
+            adbSettingsRepository = adbSettingsRepository,
+            hasAdbPermission = { false },
+        )
+        dispatcher.scheduler.advanceUntilIdle()
+
+        var launched = false
+        viewModel.prepareLaunch("com.a") { launched = true }
+
+        verify(exactly = 0) { adbSettingsRepository.setUsbDebuggingEnabled(any()) }
+        assertTrue(launched)
     }
 }
