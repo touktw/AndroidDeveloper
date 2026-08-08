@@ -1,7 +1,8 @@
 package com.touktw.devtool.feature.deviceinfo
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.support.Event
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,13 +15,12 @@ import kotlinx.coroutines.withContext
 data class InstalledAppsUiState(
     val isLoading: Boolean = true,
     val apps: List<InstalledAppSummary> = emptyList(),
-    val error: String? = null,
 )
 
 class InstalledAppsViewModel(
     private val provider: InstalledAppsProvider,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : ViewModel() {
+) : BaseViewModel<Event>() {
 
     private val _state = MutableStateFlow(InstalledAppsUiState())
     val state: StateFlow<InstalledAppsUiState> = _state.asStateFlow()
@@ -31,15 +31,14 @@ class InstalledAppsViewModel(
                 runCatching { provider.listInstalledApps().sortedBy { it.appName.lowercase() } }
             }
             result.fold(
-                onSuccess = { apps -> _state.value = InstalledAppsUiState(isLoading = false, apps = apps) },
+                onSuccess = { apps ->
+                    _state.value = InstalledAppsUiState(isLoading = false, apps = apps)
+                },
                 onFailure = { e ->
-                    _state.update { it.copy(isLoading = false, error = e.message ?: "설치된 앱 목록을 불러오지 못했습니다") }
+                    _state.update { it.copy(isLoading = false) }
+                    Event.Error(e.message ?: "설치된 앱 목록을 불러오지 못했습니다").send()
                 },
             )
         }
-    }
-
-    fun consumeError() {
-        _state.update { it.copy(error = null) }
     }
 }

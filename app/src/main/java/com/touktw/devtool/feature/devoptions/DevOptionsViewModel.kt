@@ -1,8 +1,9 @@
 package com.touktw.devtool.feature.devoptions
 
 import android.util.Log
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.support.Event
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,7 @@ class DevOptionsViewModel(
     private val repository: AdbSettingsRepository,
     private val hasPermission: () -> Boolean,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : ViewModel() {
+) : BaseViewModel<Event>() {
     private val _state = MutableStateFlow(DevOptionsUiState())
     val state: StateFlow<DevOptionsUiState> = _state.asStateFlow()
 

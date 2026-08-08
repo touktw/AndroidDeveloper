@@ -1,7 +1,8 @@
 package com.touktw.devtool.feature.deviceinfo
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.touktw.devtool.architecture.BaseViewModel
+import com.touktw.devtool.support.Event
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,13 +15,12 @@ data class DeviceInfoUiState(
     val isLoading: Boolean = true,
     val deviceSpec: DeviceSpec? = null,
     val screenInfo: ScreenInfo? = null,
-    val error: String? = null,
 )
 
 class DeviceInfoViewModel(
     private val provider: DeviceInfoProvider,
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
-) : ViewModel() {
+) : BaseViewModel<Event>() {
 
     private val _state = MutableStateFlow(DeviceInfoUiState())
     val state: StateFlow<DeviceInfoUiState> = _state.asStateFlow()
@@ -36,16 +36,14 @@ class DeviceInfoViewModel(
             }
             result.fold(
                 onSuccess = { (spec, screen) ->
-                    _state.value = DeviceInfoUiState(isLoading = false, deviceSpec = spec, screenInfo = screen)
+                    _state.value =
+                        DeviceInfoUiState(isLoading = false, deviceSpec = spec, screenInfo = screen)
                 },
                 onFailure = { e ->
-                    _state.update { it.copy(isLoading = false, error = e.message ?: "기기 정보를 불러오지 못했습니다") }
+                    _state.update { it.copy(isLoading = false) }
+                    Event.Error(e.message ?: "기기 정보를 불러오지 못했습니다").send()
                 },
             )
         }
-    }
-
-    fun consumeError() {
-        _state.update { it.copy(error = null) }
     }
 }

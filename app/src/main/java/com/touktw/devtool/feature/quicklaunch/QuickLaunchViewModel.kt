@@ -1,10 +1,11 @@
 package com.touktw.devtool.feature.quicklaunch
 
 import android.graphics.drawable.Drawable
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.touktw.devtool.architecture.BaseViewModel
 import com.touktw.devtool.feature.deviceinfo.InstalledAppsProvider
 import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
+import com.touktw.devtool.support.Event
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,7 +46,7 @@ class QuickLaunchViewModel(
     private val adbSettingsRepository: AdbSettingsRepository,
     private val hasAdbPermission: () -> Boolean,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-) : ViewModel() {
+) : BaseViewModel<Event>() {
 
     private val _state = MutableStateFlow(QuickLaunchUiState())
     val state: StateFlow<QuickLaunchUiState> = _state.asStateFlow()

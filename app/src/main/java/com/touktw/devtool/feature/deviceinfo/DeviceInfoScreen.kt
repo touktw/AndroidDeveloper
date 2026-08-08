@@ -12,12 +12,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.touktw.devtool.support.Event
+import com.touktw.devtool.support.OnEvent
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -26,10 +27,13 @@ fun DeviceInfoScreen(viewModel: DeviceInfoViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(state.error) {
-        state.error?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.consumeError()
+    OnEvent(viewModel.event) { event ->
+        when (event) {
+            is Event.Error -> {
+                event.message?.let {
+                    snackbarHostState.showSnackbar(it)
+                }
+            }
         }
     }
 
