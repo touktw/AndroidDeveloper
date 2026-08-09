@@ -1,5 +1,7 @@
 package com.touktw.devtool.feature.librarysearch
 
+import com.touktw.devtool.support.CommonEvent
+import com.touktw.devtool.support.Event
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -9,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -101,5 +105,50 @@ class LibrarySearchViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         coVerify { repository.refreshGoogleMavenIndex() }
+    }
+
+    @Test
+    fun `a successful manualRefresh reports success and re-runs the current query`() = runTest(dispatcher) {
+        coEvery { repository.refreshGoogleMavenIndex() } returns true
+        every { repository.search("retrofit") } returns flowOf(listOf(libraryEntity))
+        val viewModel = LibrarySearchViewModel(repository, debounceMs = 400)
+        val events = mutableListOf<Event>()
+        val collectJob = launch { viewModel.event.toList(events) }
+
+        viewModel.updateQuery("retrofit")
+        dispatcher.scheduler.advanceUntilIdle()
+        verify(exactly = 1) { repository.search("retrofit") }
+
+        viewModel.manualRefresh()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        // 새로고침으로 갱신된 인덱스가 반영되도록 현재 쿼리를 다시 검색한다.
+        verify(exactly = 2) { repository.search("retrofit") }
+        assertEquals(listOf(LibrarySearchEvent.RefreshSucceeded), events)
+
+        collectJob.cancel()
+    }
+
+    @Test
+    fun `a failed manualRefresh reports an error and does not re-run the search`() = runTest(dispatcher) {
+        coEvery { repository.refreshGoogleMavenIndex() } returns false
+        every { repository.search("retrofit") } returns flowOf(listOf(libraryEntity))
+        val viewModel = LibrarySearchViewModel(repository, debounceMs = 400)
+        val events = mutableListOf<Event>()
+        val collectJob = launch { viewModel.event.toList(events) }
+
+        viewModel.updateQuery("retrofit")
+        dispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.manualRefresh()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        verify(exactly = 1) { repository.search("retrofit") }
+        assertEquals(
+            listOf(CommonEvent.Error("Google Maven 인덱스 새로고침에 실패했습니다")),
+            events,
+        )
+
+        collectJob.cancel()
     }
 }

@@ -1,8 +1,5 @@
 package com.touktw.devtool.feature.librarysearch
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.touktw.devtool.support.copyToClipboard
 import com.touktw.devtool.ui.components.CommonContainer
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
@@ -71,6 +69,13 @@ fun LibrarySearchScreen(viewModel: LibrarySearchViewModel = koinViewModel()) {
         title = "라이브러리 검색",
         viewModel = viewModel,
         snackbarHostState = snackbarHostState,
+        onEvent = { event ->
+            if (event is LibrarySearchEvent.RefreshSucceeded) {
+                coroutineScope.launch {
+                    snackbarHostState.showSnackbar("Google Maven 인덱스를 새로고침했습니다")
+                }
+            }
+        },
     ) {
         Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             Row(
@@ -105,11 +110,7 @@ fun LibrarySearchScreen(viewModel: LibrarySearchViewModel = koinViewModel()) {
                                 Text(library.latestVersion)
                             }
                             IconButton(onClick = {
-                                val clipboard =
-                                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(
-                                    ClipData.newPlainText("gradle dependency", library.gradleCoordinate())
-                                )
+                                context.copyToClipboard("gradle dependency", library.gradleCoordinate())
                                 coroutineScope.launch { snackbarHostState.showSnackbar("복사됨") }
                             }) {
                                 Icon(ContentCopyIcon, contentDescription = "클립보드 복사")

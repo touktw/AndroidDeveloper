@@ -1,13 +1,11 @@
 package com.touktw.devtool.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.touktw.devtool.support.copyToClipboard
 
 @Composable
 fun AdbPermissionGuide(
@@ -21,11 +19,7 @@ fun AdbPermissionGuide(
         Text(command)
         CommonButton(
             text = "명령어 복사",
-            onClick = {
-                val clipboard =
-                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("adb grant command", command))
-            }
+            onClick = { context.copyToClipboard("adb grant command", command) }
         )
         CommonButton(text = "새로고침", onClick = onClickRefresh)
     }
