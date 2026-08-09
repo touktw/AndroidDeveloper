@@ -51,6 +51,9 @@ import com.touktw.devtool.core.ui.LogcatKey
 import com.touktw.devtool.core.ui.QrGenerateKey
 import com.touktw.devtool.core.ui.QrScanKey
 import com.touktw.devtool.core.ui.QuickLaunchKey
+import com.touktw.devtool.core.ui.UpdateInfoKey
+import com.touktw.devtool.ui.components.CommonButton
+import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 data class HomeTool(val id: String, val title: String, val key: NavKey)
@@ -97,10 +100,12 @@ private fun LazyGridState.indexAtPosition(position: Offset): Int? =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onToolClick: (NavKey) -> Unit,
+    viewModel: HomeViewModel = koinViewModel(),
+    navigate: (NavKey) -> Unit,
     orderStore: HomeToolOrderStore = koinInject(),
     themeController: ThemeController = koinInject(),
 ) {
+    val state by viewModel.state.collectAsState()
     var tools by remember { mutableStateOf(orderedTools(orderStore.loadOrder())) }
     val gridState = rememberLazyGridState()
     var draggedIndex by remember { mutableStateOf<Int?>(null) }
@@ -146,6 +151,13 @@ fun HomeScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            if(state.hasNewVersion) {
+                item {
+                    CommonButton(text = "업데이트 확인") {
+                        navigate(UpdateInfoKey)
+                    }
+                }
+            }
             itemsIndexed(tools, key = { _, tool -> tool.id }) { index, tool ->
                 val s = CardDefaults.shape
                 val isDragged = index == draggedIndex
@@ -205,7 +217,7 @@ fun HomeScreen(
                                         orderStore.saveOrder(tools.map { it.id })
                                     }
                                 } else {
-                                    onToolClick(tool.key)
+                                    navigate(tool.key)
                                 }
                             }
                         }

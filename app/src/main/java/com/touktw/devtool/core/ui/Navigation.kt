@@ -67,6 +67,9 @@ data object DeepLinkTesterKey : NavKey
 @Serializable
 data object LibrarySearchKey : NavKey
 
+@Serializable
+data object UpdateInfoKey : NavKey
+
 @Composable
 fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
     val backStack = rememberNavBackStack(startDestination)
@@ -80,7 +83,7 @@ fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
         ),
         entryProvider = entryProvider {
             entry<HomeKey> {
-                HomeScreen(onToolClick = { key -> backStack.add(key) })
+                HomeScreen(navigate = { key -> backStack.add(key) })
             }
             entry<EncodingListKey> {
                 EncodingListScreen(onToolClick = { tool -> backStack.add(EncodingDetailKey(tool)) })
@@ -105,6 +108,7 @@ fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
             entry<QuickLaunchKey> { QuickLaunchScreen(onAddClick = { backStack.add(AddQuickLaunchKey) }) }
             // Each feature task appends its own NavKey declaration(s) above,
             // and its own entry<...> { ... } line inside this block.
+            entry<UpdateInfoKey> {}
         }
     )
 }

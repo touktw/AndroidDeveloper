@@ -16,6 +16,9 @@ import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.DevOptionsViewModel
 import com.touktw.devtool.feature.devoptions.SecureSettingsPermission
 import com.touktw.devtool.feature.home.HomeToolOrderStore
+import com.touktw.devtool.feature.home.HomeViewModel
+import com.touktw.devtool.feature.home.UpdateRepository
+import com.touktw.devtool.feature.home.UpdateRepositoryImpl
 import com.touktw.devtool.feature.intents.DeepLinkTesterViewModel
 import com.touktw.devtool.feature.intents.IntentHistoryStore
 import com.touktw.devtool.feature.librarysearch.GoogleMavenApi
@@ -150,4 +153,6 @@ val appModule = module {
         )
     }
     viewModel { LibrarySearchViewModel(get()) }
+    single<UpdateRepository> { UpdateRepositoryImpl(androidContext()) }
+    viewModel { HomeViewModel(get()) }
 }
