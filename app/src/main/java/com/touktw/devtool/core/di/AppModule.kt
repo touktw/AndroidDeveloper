@@ -15,6 +15,8 @@ import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.DevOptionsViewModel
 import com.touktw.devtool.feature.devoptions.SecureSettingsPermission
 import com.touktw.devtool.feature.home.HomeToolOrderStore
+import com.touktw.devtool.feature.intents.DeepLinkTesterViewModel
+import com.touktw.devtool.feature.intents.IntentHistoryStore
 import com.touktw.devtool.feature.logcat.AndroidLogcatReader
 import com.touktw.devtool.feature.logcat.LogcatPermission
 import com.touktw.devtool.feature.logcat.LogcatReader
@@ -95,4 +97,6 @@ val appModule = module {
             }
         )
     }
+    single { IntentHistoryStore(androidContext()) }
+    viewModel { DeepLinkTesterViewModel(get()) }
 }
