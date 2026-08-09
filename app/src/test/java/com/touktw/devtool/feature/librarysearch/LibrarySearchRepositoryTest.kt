@@ -139,4 +139,36 @@ class LibrarySearchRepositoryTest {
         assertTrue(ok)
         coVerify { googleMavenApi.fetchMasterIndex() }
     }
+
+    @Test
+    fun `a syncMetaDao read failure is absorbed and reported via networkError, cached results still returned`() = runTest {
+        coEvery { syncMetaDao.syncedAt(any()) } throws RuntimeException("db error")
+        coEvery { mavenCentralApi.search(any()) } returns emptyList()
+        coEvery { groupDao.findGroupsNeedingIndex(any(), any(), any()) } returns emptyList()
+        coEvery { libraryDao.search(any()) } returns flowOf(
+            listOf(LibraryEntity(LibrarySource.MAVEN_CENTRAL, "g", "a", "1.0.0", 0L))
+        )
+
+        val repo = repository()
+        val first = repo.search("retrofit").first()
+
+        assertEquals(1, first.size) // 캐시된 결과는 그대로 노출됨
+        assertTrue(repo.networkError.value)
+    }
+
+    @Test
+    fun `a groupDao findGroupsNeedingIndex failure is absorbed and reported via networkError, cached results still returned`() = runTest {
+        coEvery { syncMetaDao.syncedAt(any()) } returns 1_000_000L
+        coEvery { mavenCentralApi.search(any()) } returns emptyList()
+        coEvery { groupDao.findGroupsNeedingIndex(any(), any(), any()) } throws RuntimeException("db error")
+        coEvery { libraryDao.search(any()) } returns flowOf(
+            listOf(LibraryEntity(LibrarySource.MAVEN_CENTRAL, "g", "a", "1.0.0", 0L))
+        )
+
+        val repo = repository()
+        val first = repo.search("retrofit").first()
+
+        assertEquals(1, first.size) // 캐시된 결과는 그대로 노출됨
+        assertTrue(repo.networkError.value)
+    }
 }

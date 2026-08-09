@@ -36,11 +36,11 @@ class LibrarySearchRepository(
 
     private suspend fun ensureGoogleMavenMasterIndex(force: Boolean): Boolean {
         val now = clock()
-        if (!force) {
-            val syncedAt = syncMetaDao.syncedAt(MASTER_INDEX_KEY)
-            if (syncedAt != null && now - syncedAt < MASTER_INDEX_TTL_MS) return true
-        }
         return runCatching {
+            if (!force) {
+                val syncedAt = syncMetaDao.syncedAt(MASTER_INDEX_KEY)
+                if (syncedAt != null && now - syncedAt < MASTER_INDEX_TTL_MS) return@runCatching
+            }
             val groupIds = googleMavenApi.fetchMasterIndex()
             groupDao.insertNew(groupIds.map { GoogleMavenGroupEntity(it, artifactsIndexedAt = null) })
             syncMetaDao.upsert(SyncMetaEntity(MASTER_INDEX_KEY, now))
@@ -58,7 +58,10 @@ class LibrarySearchRepository(
 
     private suspend fun refreshGoogleMavenGroups(query: String): Boolean {
         val now = clock()
-        val candidates = groupDao.findGroupsNeedingIndex(query, now - GROUP_INDEX_TTL_MS, GROUP_FETCH_LIMIT)
+        val candidates = runCatching {
+            groupDao.findGroupsNeedingIndex(query, now - GROUP_INDEX_TTL_MS, GROUP_FETCH_LIMIT)
+        }.logOnFailure("Google Maven group 후보 조회 실패: query=$query").getOrNull()
+            ?: return false
         var allOk = true
         for (group in candidates) {
             val ok = runCatching {
