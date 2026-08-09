@@ -290,3 +290,11 @@ details.release-item .body {
 }
 
 .status a { color: var(--accent); }
+
+.platform-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow);
+}
