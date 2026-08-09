@@ -1,6 +1,7 @@
 package com.touktw.devtool.core.di
 
 import android.net.ConnectivityManager
+import androidx.room.Room
 import com.touktw.devtool.core.theme.ThemeController
 import com.touktw.devtool.core.theme.ThemePreferenceStore
 import com.touktw.devtool.feature.deviceinfo.AndroidDeviceInfoProvider
@@ -15,6 +16,11 @@ import com.touktw.devtool.feature.devoptions.AndroidAdbSettingsRepository
 import com.touktw.devtool.feature.devoptions.DevOptionsViewModel
 import com.touktw.devtool.feature.devoptions.SecureSettingsPermission
 import com.touktw.devtool.feature.home.HomeToolOrderStore
+import com.touktw.devtool.feature.librarysearch.GoogleMavenApi
+import com.touktw.devtool.feature.librarysearch.LibrarySearchDatabase
+import com.touktw.devtool.feature.librarysearch.LibrarySearchRepository
+import com.touktw.devtool.feature.librarysearch.LibrarySearchViewModel
+import com.touktw.devtool.feature.librarysearch.MavenCentralApi
 import com.touktw.devtool.feature.logcat.AndroidLogcatReader
 import com.touktw.devtool.feature.logcat.LogcatPermission
 import com.touktw.devtool.feature.logcat.LogcatReader
@@ -28,6 +34,11 @@ import com.touktw.devtool.feature.quicklaunch.DebugOffOnLaunchStore
 import com.touktw.devtool.feature.quicklaunch.PinnedAppsStore
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchAppFilter
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchViewModel
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
+import kotlinx.serialization.json.Json
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -95,4 +106,21 @@ val appModule = module {
             }
         )
     }
+    single {
+        HttpClient(OkHttp) {
+            install(ContentNegotiation) {
+                json(Json { ignoreUnknownKeys = true })
+            }
+        }
+    }
+    single {
+        Room.databaseBuilder(androidContext(), LibrarySearchDatabase::class.java, "library_search.db").build()
+    }
+    single { get<LibrarySearchDatabase>().libraryDao() }
+    single { get<LibrarySearchDatabase>().googleMavenGroupDao() }
+    single { get<LibrarySearchDatabase>().syncMetaDao() }
+    single { MavenCentralApi(get()) }
+    single { GoogleMavenApi(get()) }
+    single { LibrarySearchRepository(get(), get(), get(), get(), get()) }
+    viewModel { LibrarySearchViewModel(get()) }
 }

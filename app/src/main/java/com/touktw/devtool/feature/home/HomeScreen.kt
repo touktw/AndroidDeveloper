@@ -45,6 +45,7 @@ import com.touktw.devtool.core.theme.label
 import com.touktw.devtool.core.ui.DevOptionsKey
 import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.InstalledAppsKey
+import com.touktw.devtool.core.ui.LibrarySearchKey
 import com.touktw.devtool.core.ui.LogcatKey
 import com.touktw.devtool.core.ui.QrGenerateKey
 import com.touktw.devtool.core.ui.QrScanKey
@@ -62,6 +63,7 @@ private val defaultHomeTools = listOf(
     HomeTool("dev_options", "개발자 옵션", DevOptionsKey),
     HomeTool("logcat", "Logcat", LogcatKey),
     HomeTool("quick_launch", "빠른 실행", QuickLaunchKey),
+    HomeTool("library_search", "라이브러리 검색", LibrarySearchKey),
 )
 
 private fun orderedTools(savedIds: List<String>?): List<HomeTool> {
