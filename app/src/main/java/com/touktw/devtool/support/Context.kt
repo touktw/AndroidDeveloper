@@ -1,6 +1,8 @@
 package com.touktw.devtool.support
 
 import android.app.StatusBarManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -15,6 +17,17 @@ import com.touktw.devtool.feature.devoptions.tile.AdbTileSpec
 import com.touktw.devtool.feature.devoptions.tile.BaseAdbTileService
 import timber.log.Timber
 import java.util.concurrent.Executors
+
+/**
+ * Puts [text] on the system clipboard under [label].
+ *
+ * [label] is the user-visible description Android shows for the clip (e.g. in the paste
+ * preview on Android 13+), not the copied content itself.
+ */
+fun Context.copyToClipboard(label: String, text: String) {
+    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+}
 
 fun Context.launchApp(packageName: String) {
     val packageManager = packageManager

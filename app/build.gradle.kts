@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.junit5)
+    alias(libs.plugins.ksp)
 }
 
 // Release signing lives outside version control (keystore/key.properties,
@@ -80,6 +81,14 @@ dependencies {
     implementation(libs.androidx.compose.icon.core)
 
     implementation(libs.timber)
+
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
 
     implementation(libs.koin.android)
     implementation(libs.koin.androidx.compose)
