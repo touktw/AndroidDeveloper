@@ -42,6 +42,7 @@ import androidx.navigation3.runtime.NavKey
 import com.touktw.devtool.core.theme.ThemeController
 import com.touktw.devtool.core.theme.ThemeMode
 import com.touktw.devtool.core.theme.label
+import com.touktw.devtool.core.ui.DeepLinkTesterKey
 import com.touktw.devtool.core.ui.DevOptionsKey
 import com.touktw.devtool.core.ui.DeviceSpecKey
 import com.touktw.devtool.core.ui.InstalledAppsKey
@@ -62,6 +63,7 @@ private val defaultHomeTools = listOf(
     HomeTool("dev_options", "개발자 옵션", DevOptionsKey),
     HomeTool("logcat", "Logcat", LogcatKey),
     HomeTool("quick_launch", "빠른 실행", QuickLaunchKey),
+    HomeTool("deeplink_tester", "딥링크 테스터", DeepLinkTesterKey),
 )
 
 private fun orderedTools(savedIds: List<String>?): List<HomeTool> {
