@@ -3,6 +3,7 @@ package com.touktw.devtool.feature.librarysearch
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 class VersionComparatorTest {
 
@@ -32,5 +33,11 @@ class VersionComparatorTest {
     fun `latestOf returns the highest version in the list`() {
         assertEquals("1.2.0", latestOf(listOf("1.0.0", "1.2.0", "1.1.0")))
         assertEquals("2.11.0", latestOf(listOf("2.9.0", "2.10.0", "2.11.0", "2.2.0")))
+    }
+
+    @Test
+    fun `latestOf rejects an empty list with an explanatory message`() {
+        val error = assertThrows<IllegalArgumentException> { latestOf(emptyList()) }
+        assertEquals("latestOf에 빈 버전 목록이 전달됨", error.message)
     }
 }

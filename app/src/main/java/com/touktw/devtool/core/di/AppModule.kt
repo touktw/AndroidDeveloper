@@ -36,12 +36,15 @@ import com.touktw.devtool.feature.quicklaunch.QuickLaunchAppFilter
 import com.touktw.devtool.feature.quicklaunch.QuickLaunchViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+
+private const val NETWORK_TIMEOUT_MS = 15_000L
 
 val appModule = module {
     // Each feature task appends its own bindings here.
@@ -108,19 +111,39 @@ val appModule = module {
     }
     single {
         HttpClient(OkHttp) {
+            // 기본값(false)이면 4xx/5xx 응답도 "성공"으로 취급돼 오류 페이지 본문이 그대로
+            // 파서에 넘어가고, 결과적으로 빈 인덱스가 정상 동기화로 캐시에 박힌다.
+            expectSuccess = true
+            install(HttpTimeout) {
+                requestTimeoutMillis = NETWORK_TIMEOUT_MS
+                connectTimeoutMillis = NETWORK_TIMEOUT_MS
+                socketTimeoutMillis = NETWORK_TIMEOUT_MS
+            }
             install(ContentNegotiation) {
                 json(Json { ignoreUnknownKeys = true })
             }
         }
     }
     single {
-        Room.databaseBuilder(androidContext(), LibrarySearchDatabase::class.java, "library_search.db").build()
+        Room.databaseBuilder(androidContext(), LibrarySearchDatabase::class.java, "library_search.db")
+            // 이 DB는 전부 네트워크에서 다시 만들 수 있는 캐시(검색 결과/인덱스 메타)라
+            // 사용자 데이터가 없다. 스키마 버전이 올라가면 마이그레이션 대신 그냥 새로 만든다.
+            .fallbackToDestructiveMigration(dropAllTables = true)
+            .build()
     }
     single { get<LibrarySearchDatabase>().libraryDao() }
     single { get<LibrarySearchDatabase>().googleMavenGroupDao() }
     single { get<LibrarySearchDatabase>().syncMetaDao() }
     single { MavenCentralApi(get()) }
     single { GoogleMavenApi(get()) }
-    single { LibrarySearchRepository(get(), get(), get(), get(), get()) }
+    single {
+        LibrarySearchRepository(
+            mavenCentralApi = get(),
+            googleMavenApi = get(),
+            libraryDao = get(),
+            groupDao = get(),
+            syncMetaDao = get(),
+        )
+    }
     viewModel { LibrarySearchViewModel(get()) }
 }

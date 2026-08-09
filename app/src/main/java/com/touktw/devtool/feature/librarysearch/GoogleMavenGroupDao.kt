@@ -13,11 +13,16 @@ interface GoogleMavenGroupDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertNew(groups: List<GoogleMavenGroupEntity>)
 
+    /** [escapedQuery]는 [escapeLikeArgument]를 거친 값이어야 한다. */
     @Query(
-        "SELECT * FROM google_maven_group WHERE groupId LIKE '%' || :query || '%' " +
+        "SELECT * FROM google_maven_group WHERE groupId LIKE '%' || :escapedQuery || '%' ESCAPE '\\' " +
             "AND (artifactsIndexedAt IS NULL OR artifactsIndexedAt < :staleBefore) LIMIT :limit"
     )
-    suspend fun findGroupsNeedingIndex(query: String, staleBefore: Long, limit: Int): List<GoogleMavenGroupEntity>
+    suspend fun findGroupsNeedingIndex(
+        escapedQuery: String,
+        staleBefore: Long,
+        limit: Int,
+    ): List<GoogleMavenGroupEntity>
 
     @Query("UPDATE google_maven_group SET artifactsIndexedAt = :now WHERE groupId = :groupId")
     suspend fun markIndexed(groupId: String, now: Long)

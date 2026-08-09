@@ -50,4 +50,18 @@ class MavenCentralApiTest {
 
         assertEquals(emptyList<SolrDoc>(), decoded.response.docs)
     }
+
+    @Test
+    fun `wraps the user query in a solr phrase so field syntax is not interpreted`() {
+        assertEquals("\"retrofit\"", quoteSolrQuery("retrofit"))
+        // ':'가 필드 지정자로 해석되지 않고 리터럴로 검색된다
+        assertEquals("\"a:b\"", quoteSolrQuery("a:b"))
+        assertEquals("\"okhttp AND logging\"", quoteSolrQuery("okhttp AND logging"))
+    }
+
+    @Test
+    fun `escapes quotes and backslashes inside the user query`() {
+        assertEquals("\"a\\\"b\"", quoteSolrQuery("a\"b"))
+        assertEquals("\"a\\\\b\"", quoteSolrQuery("a\\b"))
+    }
 }

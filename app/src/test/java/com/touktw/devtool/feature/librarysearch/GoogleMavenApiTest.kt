@@ -61,6 +61,23 @@ class GoogleMavenApiTest {
         assertEquals(mapOf("activity-compose" to listOf("1.9.0")), parseGroupIndex(xml))
     }
 
+    // XXE 방어 확인. 이 단정은 feature("disallow-doctype-decl")를 지원하는 구현
+    // (JVM Xerces = 이 유닛 테스트 환경)에서의 동작이다. 안드로이드 기본 파서는 해당
+    // feature를 인식하지 못해 무시되지만(GoogleMavenApi 주석 참고), 실제 응답에는
+    // DOCTYPE이 없으므로 정상 경로에는 영향이 없다.
+    @Test
+    fun `rejects xml containing a doctype declaration`() {
+        val xml = """
+            <?xml version='1.0' encoding='UTF-8'?>
+            <!DOCTYPE metadata [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
+            <metadata>
+              <androidx.activity/>
+            </metadata>
+        """.trimIndent()
+
+        assertTrue(parseMasterIndex(xml).isEmpty())
+    }
+
     @Test
     fun `returns empty map for malformed xml`() {
         assertTrue(parseGroupIndex("not xml at all").isEmpty())

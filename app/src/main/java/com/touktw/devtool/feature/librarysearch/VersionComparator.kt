@@ -42,4 +42,14 @@ object VersionComparator : Comparator<String> {
     }
 }
 
-fun latestOf(versions: List<String>): String = versions.maxWith(VersionComparator)
+/**
+ * 가장 높은 버전을 고른다.
+ *
+ * 호출자는 비어 있지 않은 목록을 넘겨야 한다(현재 유일한 호출 경로인
+ * [parseGroupIndex]는 versions가 빈 artifact를 이미 걸러낸다). 이 전제가 깨지면
+ * `maxWith`가 던지는 NoSuchElementException 대신 원인이 드러나는 메시지로 실패시킨다.
+ */
+fun latestOf(versions: List<String>): String {
+    require(versions.isNotEmpty()) { "latestOf에 빈 버전 목록이 전달됨" }
+    return versions.maxWith(VersionComparator)
+}
