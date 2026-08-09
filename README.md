@@ -2,34 +2,42 @@
 
 안드로이드 개발자가 자신의 폰에 설치해서 쓰는 온디바이스 개발자 툴박스 앱입니다.
 
-- **패키지**: `com.touktw.devtool`
-- **언어/UI**: Kotlin 2.0 (K2), Jetpack Compose, Material 3
-- **DI**: Koin
-- **minSdk**: 26
-
 ## 기능
 
-- **기기/앱 정보**: 기기 스펙, 화면 정보, 설치된 앱 목록/권한/서명 조회
-- **네트워크 · QR**: 네트워크 상태 조회, QR 코드 생성/스캔
-- **인코딩/변환**: Base64, URL 인코딩, Hex ↔ String, JSON pretty-print, Timestamp 변환, UUID 생성
-- **개발자 옵션**: 개발자 옵션/USB 디버깅 화면 바로가기, USB·무선 디버깅 실제 토글
+### 기기/앱 정보
+- 기기 스펙, 화면 정보, 네트워크 상태를 한 화면에서 확인 (Pull to Refresh)
+- 설치된 앱 목록과 각 앱의 권한/서명 정보 조회
 
-각 기능의 상세 설계는 [`docs/superpowers/specs`](docs/superpowers/specs)를 참고하세요.
+### 개발자 옵션
+- 개발자 옵션·USB 디버깅 설정 화면 바로가기
+- 앱 안에서 USB/무선 디버깅을 직접 켜고 끄기
+- USB/무선/통합 디버깅 Quick Settings 타일 3개 — 알림바에서 바로 토글
 
-## 아키텍처
+### Logcat 뷰어
+- 기기 로그를 실시간으로 스트리밍
+- 최소 로그 레벨, 검색어로 필터링
+- 자동 스크롤 (위로 스크롤 중일 때는 방해하지 않음)
 
-단일 모듈(app) + feature-package 구조로 경계를 유지합니다.
+### 딥링크/인텐트 테스터
+- 임의의 URI로 `ACTION_VIEW` 인텐트 실행
+- 실행 히스토리 저장 및 재실행
 
-```
-feature/deviceinfo
-feature/network
-feature/encoding
-feature/devoptions
-core/di
-core/ui
-```
+### Gradle 의존성 검색
+- Maven Central / Google Maven에서 라이브러리 검색
+- 최신 버전 확인 및 좌표 클립보드 복사
+- 검색 결과 캐싱으로 오프라인에서도 최근 조회 결과 확인 가능
 
-## 테스트
+### 빠른 실행 (Quick Launch)
+- 자주 쓰는 앱을 추가/핀 고정해 홈에서 바로 실행
+- 실행 전 USB·무선 디버깅 자동 끄기 옵션
 
-- 순수 로직: JUnit5
-- ViewModel/Repository: MockK로 Android 시스템 API 목킹
+### QR 코드
+- QR 코드 생성
+- 카메라로 QR 코드 스캔
+
+### 테마
+- 라이트/다크/시스템 테마 전환
+
+## License
+
+이 프로젝트는 [Apache License 2.0](LICENSE)을 따릅니다.
