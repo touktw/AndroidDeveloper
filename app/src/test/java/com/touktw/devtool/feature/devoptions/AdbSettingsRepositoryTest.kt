@@ -28,8 +28,10 @@ class AdbSettingsRepositoryTest {
     @Test
     fun `reports usb debugging enabled when ADB_ENABLED is 1`() {
         every { Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) } returns 1
+        every { Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) } returns 0
+        every { Settings.Global.getInt(contentResolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 0) } returns 0
 
-        assertTrue(AndroidAdbSettingsRepository(contentResolver).isUsbDebuggingEnabled())
+        assertTrue(AndroidAdbSettingsRepository(contentResolver).getDevOptions().usbDebugging)
     }
 
     @Test
