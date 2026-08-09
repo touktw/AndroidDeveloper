@@ -1,8 +1,5 @@
 package com.touktw.devtool.feature.devoptions
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
@@ -20,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.touktw.devtool.ui.components.CommonButton
+import com.touktw.devtool.ui.components.AdbPermissionGuide
 import com.touktw.devtool.ui.components.CommonContainer
 import org.koin.androidx.compose.koinViewModel
 
@@ -71,23 +68,10 @@ private fun DevOptionsLayout(
             HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
 
             if (!hasPermission) {
-                val command = SecureSettingsPermission.grantCommand(context)
-                Text("권한이 없습니다. PC에서 아래 명령어를 실행한 뒤 새로고침하세요:")
-                Text(command)
-                CommonButton(
-                    text = "명령어 복사",
-                    onClick = {
-                        val clipboard =
-                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(
-                            ClipData.newPlainText(
-                                "adb grant command",
-                                command
-                            )
-                        )
-                    }
+                AdbPermissionGuide(
+                    command = SecureSettingsPermission.grantCommand(context),
+                    onClickRefresh = onClickRefresh,
                 )
-                CommonButton(text = "새로고침", onClick = onClickRefresh)
             } else {
                 UsbDebuggingScreen(
                     enabled = usbDebuggingEnabled,

@@ -1,0 +1,32 @@
+package com.touktw.devtool.feature.logcat
+
+import java.io.File
+import java.util.Optional
+import java.util.concurrent.ConcurrentHashMap
+
+interface PackageNameResolver {
+    fun resolve(pid: Int): String?
+}
+
+/**
+ * /proc/[pid]/cmdline로 패키지명을 유추한다. ActivityManager.getRunningAppProcesses()는
+ * API 21+ 샌드박스 정책상 자기 앱 프로세스만 반환하므로 쓸 수 없다 — 이 방식은 로그 줄에
+ * 이미 찍혀 있는 PID 하나만 조회하므로 그 제약과 무관하다. 다만 대부분의 기기가 /proc을
+ * hidepid=2로 마운트해서 다른 uid의 /proc/[pid]/cmdline 읽기는 사실상 항상 실패한다 —
+ * 이는 예외 상황이 아니라 흔한 경로이므로 실패를 조용히 캐시만 하고 로그로 남기지 않는다.
+ * 실패 시 null을 반환해 해당 줄의 패키지명 매칭만 빠지고, 태그/메시지 검색은 정상 동작한다.
+ */
+class ProcCmdlinePackageNameResolver : PackageNameResolver {
+    private val cache = ConcurrentHashMap<Int, Optional<String>>()
+
+    override fun resolve(pid: Int): String? =
+        cache.computeIfAbsent(pid) {
+            Optional.ofNullable(
+                runCatching {
+                    File("/proc/$pid/cmdline").readText()
+                        .substringBefore(' ')
+                        .takeIf { it.isNotBlank() }
+                }.getOrNull()
+            )
+        }.orElse(null)
+}

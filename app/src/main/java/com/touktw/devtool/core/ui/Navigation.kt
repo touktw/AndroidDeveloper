@@ -15,6 +15,7 @@ import com.touktw.devtool.feature.encoding.EncodingDetailScreen
 import com.touktw.devtool.feature.encoding.EncodingListScreen
 import com.touktw.devtool.feature.encoding.EncodingToolId
 import com.touktw.devtool.feature.home.HomeScreen
+import com.touktw.devtool.feature.logcat.LogcatScreen
 import com.touktw.devtool.feature.network.QrGenerateScreen
 import com.touktw.devtool.feature.network.QrScanScreen
 import com.touktw.devtool.feature.quicklaunch.AddQuickLaunchScreen
@@ -55,6 +56,9 @@ data object QuickLaunchKey : NavKey
 @Serializable
 data object AddQuickLaunchKey : NavKey
 
+@Serializable
+data object LogcatKey : NavKey
+
 @Composable
 fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
     val backStack = rememberNavBackStack(startDestination)
@@ -86,6 +90,7 @@ fun DevToolNavDisplay(startDestination: NavKey = HomeKey) {
             entry<QrGenerateKey> { QrGenerateScreen() }
             entry<QrScanKey> { QrScanScreen() }
             entry<DevOptionsKey> { DevOptionsScreen() }
+            entry<LogcatKey> { LogcatScreen() }
             entry<AddQuickLaunchKey> { AddQuickLaunchScreen() }
             entry<QuickLaunchKey> { QuickLaunchScreen(onAddClick = { backStack.add(AddQuickLaunchKey) }) }
             // Each feature task appends its own NavKey declaration(s) above,
