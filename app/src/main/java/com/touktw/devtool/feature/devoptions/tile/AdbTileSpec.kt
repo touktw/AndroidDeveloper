@@ -1,6 +1,5 @@
 package com.touktw.devtool.feature.devoptions.tile
 
-import androidx.annotation.DrawableRes
 import com.touktw.devtool.R
 import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
 
@@ -17,7 +16,7 @@ object UsbDebuggingTileSpec : AdbTileSpec {
     override val icon: Int = R.drawable.ic_tile_usb
 
     override fun isActive(repository: AdbSettingsRepository): Boolean =
-        repository.isUsbDebuggingEnabled()
+        repository.getDevOptions().usbDebugging
 
     override fun setActive(repository: AdbSettingsRepository, active: Boolean) {
         repository.setUsbDebuggingEnabled(active)
@@ -29,7 +28,7 @@ object WirelessDebuggingTileSpec : AdbTileSpec {
     override val icon: Int = R.drawable.ic_tile_wireless
 
     override fun isActive(repository: AdbSettingsRepository): Boolean =
-        repository.isWirelessDebuggingEnabled()
+        repository.getDevOptions().wirelessDebugging
 
     override fun setActive(repository: AdbSettingsRepository, active: Boolean) {
         repository.setWirelessDebuggingEnabled(active)
@@ -44,7 +43,9 @@ object AllDebuggingTileSpec : AdbTileSpec {
     override val icon: Int = R.drawable.ic_tile_debug_all
 
     override fun isActive(repository: AdbSettingsRepository): Boolean =
-        repository.isUsbDebuggingEnabled() && repository.isWirelessDebuggingEnabled()
+        repository.getDevOptions().let { devOptions ->
+            devOptions.usbDebugging && devOptions.wirelessDebugging
+        }
 
     override fun setActive(repository: AdbSettingsRepository, active: Boolean) {
         repository.setUsbDebuggingEnabled(active)

@@ -1,6 +1,7 @@
 package com.touktw.devtool.feature.devoptions.tile
 
 import com.touktw.devtool.feature.devoptions.AdbSettingsRepository
+import com.touktw.devtool.feature.devoptions.DevOptions
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -13,7 +14,7 @@ class AdbTileSpecTest {
     @Test
     fun `UsbDebuggingTileSpec isActive delegates to isUsbDebuggingEnabled`() {
         val repository = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns true
+            every { getDevOptions() } returns DevOptions(usbDebugging = true)
         }
 
         assertTrue(UsbDebuggingTileSpec.isActive(repository))
@@ -38,7 +39,7 @@ class AdbTileSpecTest {
     @Test
     fun `WirelessDebuggingTileSpec isActive delegates to isWirelessDebuggingEnabled`() {
         val repository = mockk<AdbSettingsRepository> {
-            every { isWirelessDebuggingEnabled() } returns true
+            every { getDevOptions() } returns DevOptions(wirelessDebugging = true)
         }
 
         assertTrue(WirelessDebuggingTileSpec.isActive(repository))
@@ -65,20 +66,17 @@ class AdbTileSpecTest {
     @Test
     fun `AllDebuggingTileSpec isActive is true only when both usb and wireless are enabled`() {
         val bothOn = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns true
-            every { isWirelessDebuggingEnabled() } returns true
+            every { getDevOptions() } returns DevOptions(usbDebugging = true, wirelessDebugging = true)
         }
         assertTrue(AllDebuggingTileSpec.isActive(bothOn))
 
         val usbOnly = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns true
-            every { isWirelessDebuggingEnabled() } returns false
+            every { getDevOptions() } returns DevOptions(usbDebugging = true, wirelessDebugging = false)
         }
         assertFalse(AllDebuggingTileSpec.isActive(usbOnly))
 
         val neitherOn = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns false
-            every { isWirelessDebuggingEnabled() } returns false
+            every { getDevOptions() } returns DevOptions(usbDebugging = false, wirelessDebugging = false)
         }
         assertFalse(AllDebuggingTileSpec.isActive(neitherOn))
     }

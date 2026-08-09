@@ -40,15 +40,15 @@ class DevOptionsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertFalse(viewModel.state.value.hasPermission)
-        assertFalse(viewModel.state.value.usbDebuggingEnabled)
-        assertFalse(viewModel.state.value.wirelessDebuggingEnabled)
+        assertFalse(viewModel.state.value.devOptions.usbDebugging)
+        assertFalse(viewModel.state.value.devOptions.wirelessDebugging)
+        assertFalse(viewModel.state.value.devOptions.stayOnWhileCharging)
     }
 
     @Test
     fun `loads both usb and wireless enabled state when permission is granted`() = runTest(dispatcher) {
         val repository = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns true
-            every { isWirelessDebuggingEnabled() } returns true
+            every { getDevOptions() } returns DevOptions(usbDebugging = true, wirelessDebugging = true, stayOnWhileCharging = true)
             every { isWirelessDebuggingSupported() } returns true
         }
 
@@ -56,8 +56,9 @@ class DevOptionsViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(viewModel.state.value.hasPermission)
-        assertTrue(viewModel.state.value.usbDebuggingEnabled)
-        assertTrue(viewModel.state.value.wirelessDebuggingEnabled)
+        assertTrue(viewModel.state.value.devOptions.usbDebugging)
+        assertTrue(viewModel.state.value.devOptions.wirelessDebugging)
+        assertTrue(viewModel.state.value.devOptions.stayOnWhileCharging)
     }
 
     @Test
@@ -76,24 +77,24 @@ class DevOptionsViewModelTest {
     fun `refresh updates usb and wireless state together, not independently`() = runTest(dispatcher) {
         val repository = mockk<AdbSettingsRepository>()
         every { repository.isWirelessDebuggingSupported() } returns true
-        every { repository.isUsbDebuggingEnabled() } returns false
-        every { repository.isWirelessDebuggingEnabled() } returns false
+        every { repository.getDevOptions() } returns DevOptions()
 
         val viewModel = DevOptionsViewModel(repository, hasPermission = { true }, ioDispatcher = dispatcher)
         dispatcher.scheduler.advanceUntilIdle()
-        assertFalse(viewModel.state.value.usbDebuggingEnabled)
-        assertFalse(viewModel.state.value.wirelessDebuggingEnabled)
+        assertFalse(viewModel.state.value.devOptions.usbDebugging)
+        assertFalse(viewModel.state.value.devOptions.wirelessDebugging)
+        assertFalse(viewModel.state.value.devOptions.stayOnWhileCharging)
 
-        every { repository.isUsbDebuggingEnabled() } returns true
-        every { repository.isWirelessDebuggingEnabled() } returns true
+        every { repository.getDevOptions() } returns DevOptions(usbDebugging = true, wirelessDebugging = true, stayOnWhileCharging = true)
         viewModel.refresh()
         dispatcher.scheduler.advanceUntilIdle()
 
         // A single refresh() call must pick up both USB and wireless state together —
         // this is the fix for the bug where separate ViewModels desynced after
         // granting adb permission and refreshing only one of them.
-        assertTrue(viewModel.state.value.usbDebuggingEnabled)
-        assertTrue(viewModel.state.value.wirelessDebuggingEnabled)
+        assertTrue(viewModel.state.value.devOptions.usbDebugging)
+        assertTrue(viewModel.state.value.devOptions.wirelessDebugging)
+        assertTrue(viewModel.state.value.devOptions.stayOnWhileCharging)
     }
 
     @Test
@@ -111,19 +112,18 @@ class DevOptionsViewModelTest {
     @Test
     fun `toggleUsbDebugging writes through repository and updates state when permission is granted`() = runTest(dispatcher) {
         val repository = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns false
-            every { isWirelessDebuggingEnabled() } returns false
+            every { getDevOptions() } returns DevOptions()
             every { isWirelessDebuggingSupported() } returns true
             every { setUsbDebuggingEnabled(true) } returns true
         }
         val viewModel = DevOptionsViewModel(repository, hasPermission = { true }, ioDispatcher = dispatcher)
         dispatcher.scheduler.advanceUntilIdle()
 
-        every { repository.isUsbDebuggingEnabled() } returns true
+        every { repository.getDevOptions() } returns DevOptions(usbDebugging = true)
         viewModel.toggleUsbDebugging(true)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue(viewModel.state.value.usbDebuggingEnabled)
+        assertTrue(viewModel.state.value.devOptions.usbDebugging)
         verify { repository.setUsbDebuggingEnabled(true) }
     }
 
@@ -134,19 +134,18 @@ class DevOptionsViewModelTest {
         // it must re-read the real state. Regression test for the bug where the
         // switch appeared stuck until the screen was re-entered.
         val repository = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns false
-            every { isWirelessDebuggingEnabled() } returns false
+            every { getDevOptions() } returns DevOptions()
             every { isWirelessDebuggingSupported() } returns true
             every { setUsbDebuggingEnabled(true) } returns false
         }
         val viewModel = DevOptionsViewModel(repository, hasPermission = { true }, ioDispatcher = dispatcher)
         dispatcher.scheduler.advanceUntilIdle()
 
-        every { repository.isUsbDebuggingEnabled() } returns true
+        every { repository.getDevOptions() } returns DevOptions(usbDebugging = true)
         viewModel.toggleUsbDebugging(true)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue(viewModel.state.value.usbDebuggingEnabled)
+        assertTrue(viewModel.state.value.devOptions.usbDebugging)
     }
 
     @Test
@@ -164,19 +163,18 @@ class DevOptionsViewModelTest {
     @Test
     fun `toggleWirelessDebugging writes through repository and updates state when permission is granted`() = runTest(dispatcher) {
         val repository = mockk<AdbSettingsRepository> {
-            every { isUsbDebuggingEnabled() } returns false
-            every { isWirelessDebuggingEnabled() } returns false
+            every { getDevOptions() } returns DevOptions()
             every { isWirelessDebuggingSupported() } returns true
             every { setWirelessDebuggingEnabled(true) } returns true
         }
         val viewModel = DevOptionsViewModel(repository, hasPermission = { true }, ioDispatcher = dispatcher)
         dispatcher.scheduler.advanceUntilIdle()
 
-        every { repository.isWirelessDebuggingEnabled() } returns true
+        every { repository.getDevOptions() } returns DevOptions(wirelessDebugging = true)
         viewModel.toggleWirelessDebugging(true)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue(viewModel.state.value.wirelessDebuggingEnabled)
+        assertTrue(viewModel.state.value.devOptions.wirelessDebugging)
         verify { repository.setWirelessDebuggingEnabled(true) }
     }
 }

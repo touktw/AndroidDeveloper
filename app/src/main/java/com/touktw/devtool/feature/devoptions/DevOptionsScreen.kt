@@ -1,14 +1,19 @@
 package com.touktw.devtool.feature.devoptions
 
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,7 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.touktw.devtool.feature.devoptions.tile.AllDebuggingTileService
+import com.touktw.devtool.feature.devoptions.tile.AllDebuggingTileSpec
+import com.touktw.devtool.feature.devoptions.tile.UsbDebuggingTileService
+import com.touktw.devtool.feature.devoptions.tile.UsbDebuggingTileSpec
+import com.touktw.devtool.feature.devoptions.tile.WirelessDebuggingTileService
+import com.touktw.devtool.feature.devoptions.tile.WirelessDebuggingTileSpec
+import com.touktw.devtool.support.requestAddTile
 import com.touktw.devtool.ui.components.AdbPermissionGuide
+import com.touktw.devtool.ui.components.CommonButton
 import com.touktw.devtool.ui.components.CommonContainer
 import org.koin.androidx.compose.koinViewModel
 
@@ -31,25 +44,24 @@ fun DevOptionsScreen(viewModel: DevOptionsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
     DevOptionsLayout(
         hasPermission = state.hasPermission,
-        usbDebuggingEnabled = state.usbDebuggingEnabled,
-        wirelessDebuggingEnabled = state.wirelessDebuggingEnabled,
+        devOptions = state.devOptions,
         wirelessDebuggingSupport = state.wirelessDebuggingSupport,
         onToggleUsbDebugging = viewModel::toggleUsbDebugging,
         onToggleWirelessDebugging = viewModel::toggleWirelessDebugging,
+        onToggleStayOnWhileCharging = viewModel::toggleStayOnWhileCharging,
         onClickRefresh = viewModel::refresh
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-@Preview
 private fun DevOptionsLayout(
     hasPermission: Boolean = false,
-    usbDebuggingEnabled: Boolean = false,
-    wirelessDebuggingEnabled: Boolean = false,
+    devOptions: DevOptions = DevOptions(),
     wirelessDebuggingSupport: Boolean = false,
     onToggleUsbDebugging: (Boolean) -> Unit = {},
     onToggleWirelessDebugging: (Boolean) -> Unit = {},
+    onToggleStayOnWhileCharging: (Boolean) -> Unit = {},
     onClickRefresh: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -73,20 +85,93 @@ private fun DevOptionsLayout(
                     onClickRefresh = onClickRefresh,
                 )
             } else {
-                UsbDebuggingScreen(
-                    enabled = usbDebuggingEnabled,
+                ToggleSection(
+                    title = "USB 디버깅",
+                    enabled = devOptions.usbDebugging,
                     onToggle = onToggleUsbDebugging,
                 )
-
                 if (wirelessDebuggingSupport) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-                    WirelessDebuggingScreen(
-                        enabled = wirelessDebuggingEnabled,
+                    ToggleSection(
+                        title = "무선 디버깅",
+                        desc = "일부 제조사 기기에서는 동작하지 않을 수 있습니다.",
+                        enabled = devOptions.wirelessDebugging,
                         onToggle = onToggleWirelessDebugging,
                     )
                 }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+                ToggleSection(
+                    title = "충전중 화면켜짐",
+                    enabled = devOptions.stayOnWhileCharging,
+                    onToggle = onToggleStayOnWhileCharging,
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    AddTileSection()
+                }
+
             }
         }
     }
+}
+
+@Composable
+private fun AddTileSection() {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text("빠른 설정 추가", style = MaterialTheme.typography.titleMedium)
+        FlowRow(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CommonButton(text = "USB 디버깅") {
+                context.requestAddTile(
+                    service = UsbDebuggingTileService::class.java,
+                    spec = UsbDebuggingTileSpec
+                )
+            }
+            CommonButton(text = "무선 디버깅") {
+                context.requestAddTile(
+                    service = WirelessDebuggingTileService::class.java,
+                    spec = WirelessDebuggingTileSpec
+                )
+            }
+            CommonButton(text = "USB/무선 디버깅") {
+                context.requestAddTile(
+                    service = AllDebuggingTileService::class.java,
+                    spec = AllDebuggingTileSpec
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToggleSection(
+    title: String,
+    desc: String = "",
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (desc.isNotEmpty()) Text(desc, style = MaterialTheme.typography.bodySmall)
+        Switch(
+            checked = enabled,
+            onCheckedChange = {
+                onToggle(it)
+            }
+        )
+    }
+}
+
+@Composable
+@Preview
+private fun Preview() {
+    DevOptionsLayout(
+        hasPermission = true,
+        wirelessDebuggingSupport = true
+    )
 }
 

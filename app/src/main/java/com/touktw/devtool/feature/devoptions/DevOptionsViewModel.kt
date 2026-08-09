@@ -12,8 +12,7 @@ import kotlinx.coroutines.withContext
 
 data class DevOptionsUiState(
     val hasPermission: Boolean = false,
-    val usbDebuggingEnabled: Boolean = false,
-    val wirelessDebuggingEnabled: Boolean = false,
+    val devOptions: DevOptions = DevOptions(),
     val wirelessDebuggingSupport: Boolean = false,
 )
 
@@ -32,18 +31,16 @@ class DevOptionsViewModel(
     fun refresh() {
         val granted = hasPermission()
         viewModelScope.launch {
-            val (usbEnabled, wirelessEnabled, wirelessSupported) = withContext(ioDispatcher) {
-                Triple(
-                    if (granted) repository.isUsbDebuggingEnabled() else false,
-                    if (granted) repository.isWirelessDebuggingEnabled() else false,
+            val (devOptions, wirelessSupported) = withContext(ioDispatcher) {
+                Pair(
+                    if (granted) repository.getDevOptions() else DevOptions(),
                     repository.isWirelessDebuggingSupported(),
                 )
             }
             _state.update {
                 copy(
                     hasPermission = granted,
-                    usbDebuggingEnabled = usbEnabled,
-                    wirelessDebuggingEnabled = wirelessEnabled,
+                    devOptions = devOptions,
                     wirelessDebuggingSupport = wirelessSupported,
                 )
             }
@@ -61,9 +58,9 @@ class DevOptionsViewModel(
             // position until the screen was re-entered (and refresh() re-read ground truth).
             val reread = withContext(ioDispatcher) {
                 repository.setUsbDebuggingEnabled(enable)
-                repository.isUsbDebuggingEnabled()
+                repository.getDevOptions()
             }
-            _state.update { copy(usbDebuggingEnabled = reread) }
+            _state.update { copy(devOptions = reread) }
         }
     }
 
@@ -74,9 +71,22 @@ class DevOptionsViewModel(
         viewModelScope.launch {
             val reread = withContext(ioDispatcher) {
                 repository.setWirelessDebuggingEnabled(enable)
-                repository.isWirelessDebuggingEnabled()
+                repository.getDevOptions()
             }
-            _state.update { copy(wirelessDebuggingEnabled = reread) }
+            _state.update { copy(devOptions = reread) }
+        }
+    }
+
+    fun toggleStayOnWhileCharging(enable: Boolean) {
+        if (!_state.value.hasPermission) {
+            return
+        }
+        viewModelScope.launch {
+            val reread = withContext(ioDispatcher) {
+                repository.setStayOnWhileCharging(enable)
+                repository.getDevOptions()
+            }
+            _state.update { copy(devOptions = reread) }
         }
     }
 }
