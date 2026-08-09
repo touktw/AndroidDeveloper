@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import timber.log.Timber
 
 abstract class BaseAdbTileService : TileService(), KoinComponent {
 
@@ -49,6 +50,7 @@ abstract class BaseAdbTileService : TileService(), KoinComponent {
 
     /** IO 디스패처(serviceScope)에서 호출되어야 함. */
     private suspend fun refreshTile() {
+        Timber.d("### refreshTile")
         val hasPermission = SecureSettingsPermission.isGranted(this@BaseAdbTileService)
         val available = runCatching { spec.isAvailable(repository) }.getOrDefault(false)
         val active = hasPermission && runCatching { spec.isActive(repository) }.getOrDefault(false)
@@ -59,6 +61,13 @@ abstract class BaseAdbTileService : TileService(), KoinComponent {
                 !available -> Tile.STATE_UNAVAILABLE
                 active -> Tile.STATE_ACTIVE
                 else -> Tile.STATE_INACTIVE
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                tile.subtitle = when {
+                    !available -> "Unavailable"
+                    active -> "On"
+                    else -> "Off"
+                }
             }
             tile.updateTile()
         }

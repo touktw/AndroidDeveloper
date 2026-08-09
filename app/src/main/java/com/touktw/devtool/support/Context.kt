@@ -1,13 +1,20 @@
 package com.touktw.devtool.support
 
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.RequiresApi
 import com.touktw.devtool.core.util.logOnFailure
+import com.touktw.devtool.feature.devoptions.tile.AdbTileSpec
+import com.touktw.devtool.feature.devoptions.tile.BaseAdbTileService
 import timber.log.Timber
+import java.util.concurrent.Executors
 
 fun Context.launchApp(packageName: String) {
     val packageManager = packageManager
@@ -36,5 +43,21 @@ fun PackageManager.getApplicationInfo(packageName: String): ApplicationInfo? {
     } catch (e: Exception) {
         Timber.e(e, "Failed to get ApplicationInfo: $packageName")
         null
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+fun <T : BaseAdbTileService> Context.requestAddTile(
+    service: Class<T>,
+    spec: AdbTileSpec,
+) {
+    val statusBarManager = getSystemService(StatusBarManager::class.java)
+    statusBarManager.requestAddTileService(
+        ComponentName(this, service),
+        spec.label,
+        Icon.createWithResource(this, spec.icon),
+        Executors.newSingleThreadExecutor(),
+    ) { result ->
+        Timber.d("result:$result")
     }
 }
