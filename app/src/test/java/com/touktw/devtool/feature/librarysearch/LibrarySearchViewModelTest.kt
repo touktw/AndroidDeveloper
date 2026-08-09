@@ -82,6 +82,17 @@ class LibrarySearchViewModelTest {
     }
 
     @Test
+    fun `reflects a pre-existing network error immediately without waiting for the debounce window`() = runTest(dispatcher) {
+        val networkError = MutableStateFlow(true)
+        every { repository.networkError } returns networkError
+        val viewModel = LibrarySearchViewModel(repository, debounceMs = 400)
+
+        dispatcher.scheduler.runCurrent()
+
+        assertTrue(viewModel.state.value.networkError)
+    }
+
+    @Test
     fun `manualRefresh delegates to the repository`() = runTest(dispatcher) {
         coEvery { repository.refreshGoogleMavenIndex() } returns true
         val viewModel = LibrarySearchViewModel(repository, debounceMs = 400)

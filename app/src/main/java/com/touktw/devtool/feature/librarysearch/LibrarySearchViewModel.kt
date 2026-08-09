@@ -8,7 +8,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -32,16 +31,24 @@ class LibrarySearchViewModel(
     private val query = MutableStateFlow("")
 
     init {
+        // Collected independently of the debounced search pipeline below so that a
+        // pre-existing repository.networkError value (e.g. from a background refresh
+        // that failed before this screen opened) is reflected immediately, instead of
+        // being stuck at the default `false` until the first debounce window elapses.
         viewModelScope.launch {
-            val results = query
+            repository.networkError.collect { hasError ->
+                _state.update { copy(networkError = hasError) }
+            }
+        }
+
+        viewModelScope.launch {
+            query
                 .debounce(debounceMs)
                 .flatMapLatest { q ->
                     if (q.isBlank()) flowOf(emptyList()) else repository.search(q)
                 }
-
-            combine(results, repository.networkError) { list, hasError -> list to hasError }
-                .collect { (list, hasError) ->
-                    _state.update { copy(results = list, networkError = hasError) }
+                .collect { list ->
+                    _state.update { copy(results = list) }
                 }
         }
     }
