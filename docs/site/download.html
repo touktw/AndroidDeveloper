@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>다운로드 · AdbTool</title>
-    <meta name="description" content="AdbTool 최신 릴리스 및 이전 버전 다운로드 (macOS / Windows)">
+    <title>다운로드 · AndroidDeveloper</title>
+    <meta name="description" content="AndroidDeveloper 최신 릴리스 및 이전 버전 다운로드 (Android)">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔌</text></svg>">
     <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -22,12 +22,12 @@
 <div class="wrap">
     <header class="hero">
         <h1>다운로드</h1>
-        <p class="lead">자주 쓰는 ADB 명령어를 GUI로 실행할 수 있는 데스크톱 툴 AdbTool을 다운로드하세요.</p>
+        <p class="lead">자주 쓰는 안드로이드 개발자 도구를 모아둔 앱 AndroidDeveloper를 다운로드하세요.</p>
     </header>
 
     <div class="platform-card" id="android-card">
         <div class="platform-header">
-            <h2>Abdroid</h2>
+            <h2>Android</h2>
         </div>
         <div id="latest-slot">
             <p class="status">최신 릴리스를 불러오는 중입니다…</p>
@@ -137,25 +137,92 @@
       document.getElementById("older-slot").style.display = "block";
     }
 
+    function showFallback() {
+      document.getElementById("latest-slot").innerHTML = "";
+      document.getElementById("fallback").style.display = "block";
+    }
+
+    function renderReleases(all) {
+      const releases = all
+        .filter((r) => !r.draft)
+        .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+
+      if (releases.length === 0) {
+        showFallback();
+        return;
+      }
+
+      renderLatest(releases[0]);
+      renderOlder(releases.slice(1));
+    }
+
+    // 방문자가 브라우저에서 매번 GitHub API를 직접 호출하면 IP당 시간당 60회
+    // 제한에 걸려 조용히 실패할 수 있다. 이 저장소의 GitHub Pages 배포(pages.yml)는
+    // 빌드 시점에 아래 EMBEDDED_RELEASES 자리에 최신 릴리스 스냅샷(최대 10개)을
+    // 직접 치환해 넣는다 — 별도 파일이 아니라 이 파일 안에 들어가므로, 다른
+    // 사이트가 이 파일 하나만 그대로 미러링해도 항상 안전하게 동작한다(미러링된
+    // 사본은 소스 그대로인 빈 배열이라 이전과 같은 라이브 조회로 동작). 소스
+    // 저장소(git)에는 항상 빈 배열만 커밋되어 있어 매 배포마다 덮어쓰기만 될 뿐
+    // 파일이 계속 커지지 않는다.
+    // __ANDROIDDEVELOPER_EMBEDDED_RELEASES_START__
+    const EMBEDDED_RELEASES = [];
+    // __ANDROIDDEVELOPER_EMBEDDED_RELEASES_END__
+
+    // 위 스냅샷 이후 더 신선한 정보가 있을 수 있으니, 라이브 API 호출 결과는
+    // 여전히 브라우저 localStorage에 캐싱해서(같은 방문자 재방문 시 API 재호출
+    // 방지 + API 호출 실패 시 폴백) 보여준다.
+    const CACHE_KEY = "androiddeveloper.releases.v1";
+    const CACHE_TTL_MS = 30 * 60 * 1000; // 30분
+
+    function readCache() {
+      try {
+        const raw = localStorage.getItem(CACHE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeCache(releases) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ releases, fetchedAt: Date.now() }));
+      } catch (e) {
+        // 프라이빗 브라우징 등으로 localStorage를 못 쓰면 캐싱만 건너뛴다.
+      }
+    }
+
     async function loadReleases() {
+      const cached = readCache();
+      if (cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+        renderReleases(cached.releases);
+        return;
+      }
+
+      // 배포 시점에 구워넣은 스냅샷이 있으면 API 호출 없이 즉시 첫 화면을 그린다.
+      const hasEmbedded = EMBEDDED_RELEASES.length > 0;
+      if (hasEmbedded) {
+        renderReleases(EMBEDDED_RELEASES);
+      }
+
       try {
         const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=50`, {
           headers: { Accept: "application/vnd.github+json" },
         });
         if (!res.ok) throw new Error(`GitHub API ${res.status}`);
         const all = await res.json();
-        const releases = all
-          .filter((r) => !r.draft)
-          .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
-
-        if (releases.length === 0) throw new Error("no releases");
-
-        console.log(releases);
-        renderLatest(releases[0]);
-        renderOlder(releases.slice(1));
+        writeCache(all);
+        renderReleases(all);
       } catch (err) {
-        document.getElementById("latest-slot").innerHTML = "";
-        document.getElementById("fallback").style.display = "block";
+        if (cached) {
+          // 레이트리밋 등으로 API 호출은 실패했지만 예전에 성공적으로 받아둔
+          // 캐시가 있으면(만료됐더라도) 그걸로 보여주는 게 아무것도 안 보여주는
+          // 것보다 낫다.
+          renderReleases(cached.releases);
+        } else if (!hasEmbedded) {
+          showFallback();
+        }
+        // hasEmbedded였다면 이미 그걸로 그려둔 화면을 그대로 둔다.
       }
     }
 
